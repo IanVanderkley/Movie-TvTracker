@@ -1,0 +1,265 @@
+
+"use client";
+
+import { useEffect, useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import CastAndCrew from "./CastAndCrew";
+import ReviewSection from "../reviews/ReviewSection";
+import {
+  type MovieDetails as MovieData,
+  getImageUrl,
+  formatRuntime,
+} from "@/app/utils/tmdb";
+
+interface MovieDetailsProps {
+  id: string;
+}
+
+export default function MovieDetails({
+  id,
+}: MovieDetailsProps) {
+  const [movie, setMovie] = useState<MovieData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [isDemo, setIsDemo] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function fetchMovie() {
+      try {
+        const response = await fetch(
+          `/api/movies/${encodeURIComponent(id)}`,
+          { signal: controller.signal }
+        );
+
+        const contentType =
+          response.headers.get("content-type");
+
+        if (!contentType?.includes("application/json")) {
+          throw new Error(
+            `Unexpected API response (${response.status}).`
+          );
+        }
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(
+            data.error || "Unable to load movie."
+          );
+        }
+
+        setMovie(data.movie);
+        setIsDemo(data.isDemo);
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setError(
+            error instanceof Error
+              ? error.message
+              : "Something went wrong."
+          );
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    }
+
+    fetchMovie();
+
+    return () => controller.abort();
+  }, [id]);
+
+  if (loading) {
+    return (
+      <main className="min-h-screen bg-background p-10">
+        <p className="text-text-muted">
+          Loading movie details...
+        </p>
+      </main>
+    );
+  }
+
+  if (error || !movie) {
+    return (
+      <main className="min-h-screen bg-background p-10">
+        <h1 className="text-2xl font-bold">
+          Unable to load movie
+        </h1>
+
+        <p className="mt-3 text-error">
+          {error || "Movie not found."}
+        </p>
+
+        <Link
+          href="/search"
+          className="mt-6 inline-block text-primary hover:underline"
+        >
+          Return to search
+        </Link>
+      </main>
+    );
+  }
+
+  const poster = getImageUrl(movie.poster_path);
+  const backdrop = getImageUrl(
+    movie.backdrop_path,
+    "w1280"
+  );
+  const year = movie.release_date?.slice(0, 4);
+
+  return (
+    <main className="min-h-screen bg-background text-foreground">
+      {isDemo && (
+        <div className="border-b border-primary/30 bg-primary/10 px-6 py-2 text-center text-xs text-primary">
+          Development mode — sample movie data
+        </div>
+      )}
+
+      {/* Movie hero */}
+      <section className="relative isolate overflow-hidden">
+        {backdrop && (
+          <Image
+            src={backdrop}
+            alt=""
+            fill
+            sizes="100vw"
+            className="-z-20 object-cover"
+          />
+        )}
+
+        <div className="absolute inset-0 -z-10 bg-linear-to-t from-background via-background/85 to-background/50" />
+
+        <div className="mx-auto max-w-7xl px-6 py-10">
+          <Link
+            href="/search"
+            className="text-sm text-text-secondary hover:text-primary"
+          >
+            ← Back to search
+          </Link>
+
+          <div className="mt-10 flex flex-col items-center gap-8 md:flex-row md:items-start md:gap-12">
+            {/* Movie poster */}
+            <div className="relative aspect-[2/3] w-56 shrink-0 overflow-hidden rounded-xl border border-border bg-surface shadow-xl md:w-72">
+              {poster ? (
+                <Image
+                  src={poster}
+                  alt={`${movie.title} poster`}
+                  fill
+                  sizes="(max-width: 768px) 224px, 288px"
+                  className="object-cover"
+                />
+              ) : (
+                <div className="flex h-full items-center justify-center text-text-muted">
+                  No poster available
+                </div>
+              )}
+            </div>
+
+            {/* Movie information */}
+            <div className="w-full flex-1">
+              <p className="text-sm font-semibold tracking-widest text-primary">
+                MOVIE
+              </p>
+
+              <h1 className="mt-3 text-4xl font-bold md:text-5xl">
+                {movie.title}
+
+                {year && (
+                  <span className="ml-3 text-2xl font-normal text-text-muted">
+                    {year}
+                  </span>
+                )}
+              </h1>
+
+              <div className="mt-4 flex flex-wrap items-center gap-3 text-sm text-text-secondary">
+                {movie.runtime !== null && (
+                  <span>
+                    {formatRuntime(movie.runtime)}
+                  </span>
+                )}
+
+                <span>·</span>
+
+                <span>{movie.status}</span>
+              </div>
+
+              {/* Genres */}
+              <div className="mt-4 flex flex-wrap gap-2">
+                {movie.genres.map((genre) => (
+                  <span
+                    key={genre.id}
+                    className="rounded-full border border-border bg-surface px-3 py-1 text-sm"
+                  >
+                    {genre.name}
+                  </span>
+                ))}
+              </div>
+
+              {movie.tagline && (
+                <p className="mt-6 text-lg italic text-primary">
+                  &ldquo;{movie.tagline}&rdquo;
+                </p>
+              )}
+
+              {/* Movie description */}
+              <p className="mt-4 max-w-3xl leading-relaxed text-text-secondary">
+                {movie.overview ||
+                  "No synopsis available."}
+              </p>
+
+              {/* Rating */}
+              <div className="mt-8 inline-flex items-center gap-4 rounded-xl border border-border bg-surface p-4">
+                <span className="text-3xl text-primary">
+                  ★
+                </span>
+
+                <div>
+                  <p className="text-xl font-bold">
+                    {movie.vote_count > 0
+                      ? `${movie.vote_average.toFixed(1)} / 10`
+                      : "Not rated"}
+                  </p>
+
+                  <p className="text-sm text-text-muted">
+                    {isDemo ? "Sample rating" : "TMDB rating"}
+                  </p>
+
+                  <p className="text-xs text-text-muted">
+                    {movie.vote_count.toLocaleString()} votes
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-6">
+                <a
+                  href="#reviews"
+                  className="inline-block rounded-lg bg-primary px-5 py-3 font-semibold text-primary-foreground transition hover:bg-primary-hover"
+                >
+                  View community reviews
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Additional details */}
+      <div className="mx-auto max-w-7xl space-y-12 px-6 py-10">
+        <CastAndCrew
+          cast={movie.credits?.cast ?? []}
+          crew={movie.credits?.crew ?? []}
+        />
+
+        <ReviewSection
+          key={movie.id}
+          title={movie.title}
+          isDemo={isDemo}
+        />
+      </div>
+    </main>
+  );
+}
