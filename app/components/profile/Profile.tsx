@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import ProfileHeader from "./ProfileHeader";
 import ProfileForm from "./ProfileForm";
+import ProfileJournal from "./ProfileJournal";
 import type { ProfileData } from "./types";
 
 const initialProfile: ProfileData = {
@@ -48,25 +49,7 @@ export default function Profile() {
           <p role="status" className="rounded-lg border border-success/30 bg-success/10 p-3 text-sm text-success">{message}</p>
         )}
         {isEditing && <ProfileForm profile={profile} onSave={handleSave} onCancel={handleCancel} />}
-        <section className="space-y-4">
-          <div className="border-l-4 border-primary pl-4">
-            <h2 className="text-2xl font-bold">Your viewing journal</h2>
-            <p className="mt-1 text-sm text-text-muted">A home for your favourite titles, activity and reviews.</p>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {[
-              { title: "Favourites", description: "Keep the movies and TV shows you love in one place." },
-              { title: "Viewing activity", description: "Explore what you have watched and your viewing habits." },
-              { title: "Your reviews", description: "Revisit your ratings and thoughts on the titles you have watched." },
-            ].map((section) => (
-              <article key={section.title} className="rounded-xl border border-border bg-surface p-5">
-                <h3 className="font-semibold">{section.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-text-muted">{section.description}</p>
-                <p className="mt-4 text-xs text-primary">Not connected yet</p>
-              </article>
-            ))}
-          </div>
-        </section>
+        <ProfileJournal />
       </div>
     </main>
   );
