@@ -1,15 +1,20 @@
 'use client';
 
 import { useState } from "react";
-import AddToWatchlistButton from "./AddToWatchlistButton";
-import CreateReviewButton from "./CreateReviewButton";
-interface Movie {
-    id:number;
-    title:string;
-    overview:string;
-    release_date?: string;
-}
+import AddToWatchlistButton from "./AddToWatchlist";
+import CreateReviewButton from "./CreateReview";
+import Link from "next/link";
+import Image from "next/image";
+const IMG_BASE = "https://image.tmdb.org/t/p/w185";
 
+interface Movie {
+  id: number;
+  title: string;
+  overview: string;
+  release_date?: string;
+  poster_path?: string | null;
+  vote_average?: number;
+}
 export default function MovieSearch() {
     const [movies,setMovies] = useState<Movie[]>([]);
     const [query,setQuery] = useState("");
@@ -51,13 +56,20 @@ export default function MovieSearch() {
         {error && <p style={{ color: "crimson" }}>{error}</p>}
         <ul>
         {movies.map((movie) => (
-          <li key={movie.id}>
-            <strong>{movie.title}</strong>
+          <li key={movie.id} style={{ display: "flex", gap: 12, marginBottom: 16 }}>
+            {movie.poster_path ? (
+                <Image src={IMG_BASE + movie.poster_path} alt={movie.title} width={92} height={138} />
+                ) : (
+                <div style={{ width: 92, height: 138, background: "#333" }} />
+                )}
+            <div>
+                <Link href={`/movie/${movie.id}`}>
+                    <strong>{movie.title}</strong>
+                </Link>
             {movie.release_date ? ` (${movie.release_date.slice(0, 4)})` : ""}
-            {movie.overview ? ` — ${movie.overview}` : ""}
-            <AddToWatchlistButton id={movie.id}/>
-            <CreateReviewButton id={movie.id}/>
-          </li>
+            <div>⭐ {movie.vote_average ? movie.vote_average.toFixed(1) : "N/A"} / 10</div>
+  </div>
+</li>
          ))}
         </ul>
         </div>
