@@ -2,7 +2,8 @@ import AddToWatchlist from "@/app/components/AddToWatchlist";
 import CreateReview from "@/app/components/CreateReview";
 import Image from "next/image";
 import { notFound } from "next/navigation";
-
+import { createClient } from "../../utils/supabase/server";
+import { cookies } from "next/headers";
 const IMG_BASE = "https://image.tmdb.org/t/p/w342";
 
 export default async function MoviePage({ params }: { params: Promise<{ id: string }> }) {
@@ -13,7 +14,12 @@ export default async function MoviePage({ params }: { params: Promise<{ id: stri
   });
   if (!res.ok) notFound();
   const movie = await res.json();
-
+  const cookieStore = await cookies();
+  const supabase = createClient(cookieStore);
+  const { error } = await supabase
+  .from("TMDBID")
+  .upsert({ TMDBID: movie.id }, { onConflict: "TMDBID", ignoreDuplicates: true });
+if (error) console.error("TMDBID upsert failed:", error);
   return (
     <div style={{ maxWidth: 800, margin: "3rem auto", padding: "0 1rem", display: "flex", gap: 24 }}>
       {movie.poster_path && (
