@@ -3,7 +3,7 @@ interface id {
     id:number
 }
 
-export default function CreateReviewButton({id}:id) {
+export default function CreateReview({id}:id) {
 
     function createReviewHandler() {
         alert("Created Review")

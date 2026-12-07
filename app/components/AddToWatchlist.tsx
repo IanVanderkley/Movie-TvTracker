@@ -3,7 +3,7 @@ interface id{
 }
 
 
-export default function AddToWatchlistButton({id}:id) {
+export default function AddToWatchlist({id}:id) {
 
 
     function addToHandler() {
