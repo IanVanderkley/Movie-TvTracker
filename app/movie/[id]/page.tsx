@@ -1,3 +1,5 @@
+import AddToWatchlist from "@/app/components/AddToWatchlist";
+import CreateReview from "@/app/components/CreateReview";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 
@@ -22,6 +24,8 @@ export default async function MoviePage({ params }: { params: Promise<{ id: stri
         <p>⭐ {movie.vote_average?.toFixed(1)} / 10 · {movie.runtime} min</p>
         <p>{movie.genres?.map((g: { name: string }) => g.name).join(", ")}</p>
         <p>{movie.overview}</p>
+        <AddToWatchlist id={movie.id}/>
+        <CreateReview id={movie.id}/>
       </div>
     </div>
   );
