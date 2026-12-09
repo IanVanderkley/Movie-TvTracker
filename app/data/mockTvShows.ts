@@ -1,6 +1,6 @@
 import type { TvDetails } from "@/app/utils/tv";
 
-// Fixed sample records for local development, not current TMDB statistics.
+// Sample television metadata for local testing without TMDB credentials.
 export const mockTvShows: TvDetails[] = [
   {
     id: 95396,

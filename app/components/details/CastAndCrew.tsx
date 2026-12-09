@@ -15,6 +15,7 @@ export default function CastAndCrew({
   cast,
   crew,
 }: CastAndCrewProps) {
+  // Display the first six cast members and selected production roles.
   const featuredCast = cast.slice(0, 6);
 
   const featuredCrew = crew.filter((member) =>
@@ -33,7 +34,7 @@ export default function CastAndCrew({
         </h2>
 
         <p className="mt-1 text-sm text-text-muted">
-          Meet the people behind the movie.
+          Meet the cast and creative team.
         </p>
       </div>
 

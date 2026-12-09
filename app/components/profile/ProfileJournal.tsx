@@ -94,7 +94,7 @@ export default function ProfileJournal() {
         <h2 className="text-2xl font-bold">Your viewing journal</h2>
         <p className="mt-1 text-sm text-text-muted">Your favourite titles, activity and reviews in one place.</p>
       </div>
-      <p className="rounded-lg border border-primary/30 bg-primary/10 p-3 text-xs text-primary">Sample viewing records and reviews for development. Favourite changes reset on refresh; reviews posted on detail pages are not connected here yet.</p>
+      <p className="rounded-lg border border-primary/30 bg-primary/10 p-3 text-xs text-primary">Development preview: viewing history and reviews use sample records. Favourite changes are not saved.</p>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
           { label: "Movies watched", value: stats.movies },
@@ -122,7 +122,7 @@ export default function ProfileJournal() {
             {activeTab === "Overview" && <button type="button" onClick={() => setActiveTab("Favourites")} className="text-sm font-medium text-primary hover:underline">Manage favourites →</button>}
           </div>
           {renderTitles(favouriteTitles, "No favourites yet. Add a title from the Favourites section.")}
-          {activeTab === "Favourites" && <><h3 className="pt-3 text-lg font-semibold">Available demo titles</h3>{renderTitles(availableTitles, "All available demo titles are in your favourites.")}</>}
+          {activeTab === "Favourites" && <><h3 className="pt-3 text-lg font-semibold">Available sample titles</h3>{renderTitles(availableTitles, "All available sample titles are in your favourites.")}</>}
         </section>
       )}
       {activeTab === "Overview" && (

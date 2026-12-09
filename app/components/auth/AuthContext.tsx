@@ -23,8 +23,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!configured) return;
 
-    // Supabase supplies the initial session and subsequent sign-in/sign-out
-    // events. Context lets pages share this UI state without prop drilling.
+    // Share the initial session and authentication changes with all pages.
     const supabase = createClient();
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (_event, session) => {
@@ -36,8 +35,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => subscription.unsubscribe();
   }, []);
 
-  // This is presentation state, not an authorization check. Database access
-  // is enforced by Supabase Auth and row-level security policies.
+  // Authentication state controls the interface; database policies enforce access.
   return (
     <AuthContext.Provider value={{ user, loading, configured }}>
       {children}

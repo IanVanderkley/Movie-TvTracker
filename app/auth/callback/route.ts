@@ -6,8 +6,7 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
 
-  // Exchange the email confirmation code for a cookie-backed session.
-  // Redirect only to our own sign-in page, never to a user-supplied URL.
+  // Exchange the confirmation code for a session and use a fixed redirect path.
   if (code) {
     try {
       const supabase = createClient(await cookies());
@@ -18,7 +17,7 @@ export async function GET(request: Request) {
         return response;
       }
     } catch {
-      // A missing or expired code can be recovered by signing in again.
+      // Use the confirmation failure page if the session cannot be established.
     }
   }
 

@@ -1,10 +1,8 @@
--- Qued / CPRG306 — Account, catalogue, review and watchlist schema and access control
--- ROLLBACK-ONLY REHEARSAL. Run the entire script in one SQL Editor execution.
--- The shared database is temporarily locked; coordinate with the group first.
--- No COMMIT is present. If an assertion fails, the transaction is aborted.
--- Based on the four public tables inspected on December 8, 2026.
--- No auth users are deleted. No existing table or data row is deleted.
--- This draft intentionally aborts if the four public tables have any rows.
+-- Transactional test of the original account, catalogue, review and watchlist migration.
+-- Run against a disposable database with the original schema, empty application
+-- tables and at least one Auth user. The transaction locks the affected tables
+-- and rolls back both schema changes and test records.
+-- Do not run against a database where the migration has already been applied.
 
 BEGIN;
 SET LOCAL lock_timeout = '5s';
@@ -25,8 +23,7 @@ BEGIN
 END;
 $$;
 
--- 1. Account identity is the existing Supabase Auth user ID.
--- Keep the existing foreign key to auth.users and existing primary key.
+-- Use the Auth user ID as the account primary key and foreign key.
 ALTER TABLE public.account
   ALTER COLUMN id DROP DEFAULT,
   ALTER COLUMN display_name SET DEFAULT 'New user',
@@ -43,10 +40,8 @@ ALTER TABLE public.account
 CREATE UNIQUE INDEX account_username_lower_key
   ON public.account (lower(username));
 
--- 2. A TMDB movie and TV show may have the same numeric ID.
--- Preserve the existing catalogue UUID primary key. Use a composite unique
--- key for application lookups and child foreign keys. All writers must now
--- provide media_type explicitly; old single-column upserts must be updated.
+-- TMDB IDs are unique within each media type, not across the entire catalogue.
+-- Preserve the catalogue UUID and use (TMDBID, media_type) for title references.
 ALTER TABLE public."TMDBID"
   ADD COLUMN media_type text NOT NULL,
   ADD CONSTRAINT tmdbid_media_type_check CHECK (media_type IN ('movie', 'tv')),
@@ -54,6 +49,7 @@ ALTER TABLE public."TMDBID"
     CHECK ("TMDBID" BETWEEN 1 AND 9007199254740991
       AND "TMDBID" = trunc("TMDBID"));
 
+-- Store one review per account and title, with half-star rating increments.
 ALTER TABLE public.reviews
   DROP CONSTRAINT "reviews_TMDBID_fkey",
   ADD COLUMN media_type text NOT NULL,
@@ -68,6 +64,7 @@ ALTER TABLE public.reviews
     CHECK (review_text IS NULL OR char_length(review_text) <= 1000),
   ADD CONSTRAINT reviews_user_title_key UNIQUE (user_id, "TMDBID", media_type);
 
+-- A title can appear only once in each user's watchlist.
 ALTER TABLE public.watchlist
   DROP CONSTRAINT "watchlist_TMDBID_fkey",
   DROP CONSTRAINT watchlist_pkey,
@@ -82,8 +79,7 @@ ALTER TABLE public."TMDBID"
   DROP CONSTRAINT "TMDBID_TMDBID_key",
   ADD CONSTRAINT tmdbid_title_key UNIQUE ("TMDBID", media_type);
 
--- Proposed deletion behaviour: preserve referenced catalogue titles.
--- The original FK delete actions were truncated in the audit screenshots;
+-- Prevent catalogue deletion while a title is referenced by a review or watchlist.
 ALTER TABLE public.reviews
   ADD CONSTRAINT reviews_title_fkey FOREIGN KEY ("TMDBID", media_type)
     REFERENCES public."TMDBID" ("TMDBID", media_type)
@@ -96,7 +92,7 @@ ALTER TABLE public.watchlist
 CREATE INDEX reviews_title_lookup_idx ON public.reviews ("TMDBID", media_type);
 CREATE INDEX watchlist_user_lookup_idx ON public.watchlist (user_id);
 
--- 3. Remove the unrestricted authenticated policies and replace them.
+-- Replace unrestricted access with policies based on row ownership.
 DROP POLICY authenticated_full_access ON public.account;
 DROP POLICY authenticated_full_access ON public."TMDBID";
 DROP POLICY authenticated_full_access ON public.reviews;
@@ -107,23 +103,20 @@ ALTER TABLE public."TMDBID" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.reviews ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.watchlist ENABLE ROW LEVEL SECURITY;
 
--- Private account information. A limited public display-name lookup can be
--- designed separately; do not expose all profile fields to all reviewers.
+-- Profile records are private and can only be read or edited by their owner.
 CREATE POLICY account_read_own ON public.account FOR SELECT TO authenticated
   USING ((SELECT auth.uid()) = id);
 CREATE POLICY account_update_own ON public.account FOR UPDATE TO authenticated
   USING ((SELECT auth.uid()) = id)
   WITH CHECK ((SELECT auth.uid()) = id);
 
--- Shared title catalogue. Signed-in users may register a title, not modify
--- or delete existing catalogue records. Do not register titles on guest browsing.
+-- Signed-in users may register catalogue titles, but cannot modify or delete them.
 CREATE POLICY catalogue_read ON public."TMDBID" FOR SELECT TO anon, authenticated
   USING (true);
 CREATE POLICY catalogue_insert ON public."TMDBID" FOR INSERT TO authenticated
   WITH CHECK (true);
 
--- Proposed product decision: community ratings and reviews are public.
--- Only the author may create, edit or delete their own review.
+-- Community reviews are public; only their authors can create, edit or delete them.
 CREATE POLICY reviews_read ON public.reviews FOR SELECT TO anon, authenticated
   USING (true);
 CREATE POLICY reviews_insert_own ON public.reviews FOR INSERT TO authenticated
@@ -144,8 +137,8 @@ CREATE POLICY watchlist_update_own ON public.watchlist FOR UPDATE TO authenticat
 CREATE POLICY watchlist_delete_own ON public.watchlist FOR DELETE TO authenticated
   USING ((SELECT auth.uid()) = user_id);
 
--- Make table privileges explicit for the API roles as well as RLS.
--- Avoid granting privileges unrelated to application CRUD, e.g. TRUNCATE.
+-- Restrict API roles to the required table and column privileges.
+-- Row-level policies further restrict which records each role can access.
 REVOKE ALL ON TABLE public.account, public."TMDBID", public.reviews, public.watchlist
   FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON TABLE public."TMDBID", public.reviews TO anon, authenticated;
@@ -159,9 +152,8 @@ GRANT SELECT, DELETE ON TABLE public.watchlist TO authenticated;
 GRANT INSERT ("TMDBID", media_type, user_id, list_placement) ON public.watchlist TO authenticated;
 GRANT UPDATE (list_placement) ON public.watchlist TO authenticated;
 
--- 4. Automatically provision an account when Supabase creates an auth user.
--- Put the narrowly scoped trigger function in a non-exposed schema.
--- It has no client-callable permission and only inserts the new auth ID.
+-- Create a matching account on registration. The trigger runs in a private
+-- schema with elevated privileges so the client cannot provision other accounts.
 CREATE SCHEMA IF NOT EXISTS qued_private;
 REVOKE ALL ON SCHEMA qued_private FROM PUBLIC, anon, authenticated;
 CREATE FUNCTION qued_private.create_account_for_auth_user()
@@ -184,15 +176,14 @@ CREATE TRIGGER qued_create_account_after_signup
   AFTER INSERT ON auth.users
   FOR EACH ROW EXECUTE FUNCTION qued_private.create_account_for_auth_user();
 
--- Backfill the currently existing auth user(s) without copying private metadata.
+-- Create missing accounts for existing Auth users without copying private metadata.
 INSERT INTO public.account (id)
 SELECT id FROM auth.users
 ON CONFLICT (id) DO NOTHING;
 
 
--- 5. Rehearsal assertions. SQL Editor normally bypasses RLS; explicitly
--- assume the application roles and emulate JWT identity for these checks.
--- This does not test real Auth sign-up or real HTTP/Data API requests.
+-- Exercise RLS by assuming the application roles and setting JWT claims.
+-- These SQL assertions do not replace authentication or Data API integration tests.
 DO $$
 DECLARE owner_id uuid;
 BEGIN
@@ -254,9 +245,8 @@ BEGIN
   IF affected <> 1 THEN RAISE EXCEPTION 'FAIL: own review update'; END IF;
 END $$;
 
--- Simulate a distinct signed-in identity (no second auth user is created).
--- This demonstrates row restrictions on the existing owner's rows, not
--- actual multi-account signup or an end-to-end authenticated session.
+-- Simulate a second user ID to verify that another owner's private records
+-- remain inaccessible. No additional Auth user is created.
 SELECT set_config('request.jwt.claim.sub', current_setting('qued.test_other'), true);
 SELECT set_config('request.jwt.claims', json_build_object('sub', current_setting('qued.test_other'), 'role', 'authenticated')::text, true);
 DO $$

@@ -6,8 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { createClient } from "@/app/utils/supabase/client";
 import { useAuth } from "./AuthContext";
 
-// Verify that the signed-in user can actually read their own account row.
-// This also detects missing account provisioning or Data API permissions.
+// Confirm that the authenticated user has an accessible application account.
 function AccountStatus({ userId }: { userId: string }) {
   const [status, setStatus] = useState("Checking your account...");
   useEffect(() => {
@@ -80,8 +79,7 @@ export default function AuthForm() {
           options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
         });
         if (error) throw error;
-        // Depending on project settings, registration may require an email
-        // confirmation before Supabase returns an authenticated session.
+        // A session is not available until email confirmation is complete when required.
         if (!data.session) {
           setMessage("If registration is available for this email, check your inbox for a confirmation link. Then sign in.");
           setRegistering(false);

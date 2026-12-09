@@ -28,6 +28,7 @@ export function getJournalStats(
   history: ViewingRecord[],
   reviews: JournalReview[]
 ) {
+  // Count distinct watched titles, even when a title has several viewing records.
   const watchedTitles = titles.filter((title) =>
     history.some((record) => record.titleKey === title.key)
   );
@@ -40,6 +41,7 @@ export function getJournalStats(
     },
     {}
   );
+  // Calculate each genre's share of all genre tags; a title may have several genres.
   const totalGenres = Object.values(genreCounts).reduce(
     (total, count) => total + count,
     0

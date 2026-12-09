@@ -6,8 +6,7 @@ import type {
   ViewingRecord,
 } from "@/app/components/profile/journal";
 
-// Fictional viewing activity for the development-only profile.
-// Reuse existing title metadata so links match our demo detail pages.
+// Sample profile records share the title identifiers used by the development catalogue.
 export const journalTitles: JournalTitle[] = [
   ...mockMovies.map((movie): JournalTitle => ({
     key: `movie:${movie.id}`,
@@ -38,7 +37,7 @@ export const viewingHistory: ViewingRecord[] = [
   { id: "view-4", titleKey: "tv:70523", watchedOn: "2026-11-27", minutes: 480, description: "Watched episodes" },
 ];
 
-// Illustrative reviews, separate from the temporary detail-page review state.
+// Sample reviews used to exercise the profile layout without database records.
 export const journalReviews: JournalReview[] = [
   { titleKey: "movie:693134", rating: 5, text: "A stunning cinematic experience with an incredible score.", reviewedOn: "2026-11-29" },
   { titleKey: "tv:95396", rating: 4, text: "A mystery that keeps me thinking long after each episode.", reviewedOn: "2026-11-30" },
