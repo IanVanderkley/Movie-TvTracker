@@ -6,6 +6,7 @@ import Link from "next/link";
 import CastAndCrew from "./CastAndCrew";
 import ReviewSection from "../reviews/ReviewSection";
 import AddToWatchlistButton from "../AddToWatchlistButton";
+import LibraryActions from "../library/LibraryActions";
 import { getImageUrl } from "@/app/utils/tmdb";
 import type { TvDetails as TvData } from "@/app/utils/tv";
 
@@ -145,6 +146,7 @@ export default function TvDetails({ id }: TvDetailsProps) {
               </div>
               <div className="mt-6 flex flex-wrap items-start gap-3">
                 <AddToWatchlistButton id={show.id} mediaType="tv" />
+                <LibraryActions id={show.id} mediaType="tv" />
                 <a href="#seasons" className="rounded-lg border border-border bg-surface px-5 py-3 font-semibold hover:bg-surface-elevated">View seasons</a>
                 <a href="#reviews" className="rounded-lg bg-primary px-5 py-3 font-semibold text-primary-foreground hover:bg-primary-hover">View community reviews</a>
               </div>

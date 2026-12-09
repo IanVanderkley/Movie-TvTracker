@@ -7,6 +7,7 @@ import Link from "next/link";
 import CastAndCrew from "./CastAndCrew";
 import ReviewSection from "../reviews/ReviewSection";
 import AddToWatchlistButton from "../AddToWatchlistButton";
+import LibraryActions from "../library/LibraryActions";
 import {
   type MovieDetails as MovieData,
   getImageUrl,
@@ -238,6 +239,7 @@ export default function MovieDetails({
 
               <div className="mt-6 flex flex-wrap items-start gap-3">
                 <AddToWatchlistButton id={movie.id} mediaType="movie" />
+                <LibraryActions id={movie.id} mediaType="movie" />
                 <a
                   href="#reviews"
                   className="inline-block rounded-lg bg-primary px-5 py-3 font-semibold text-primary-foreground transition hover:bg-primary-hover"

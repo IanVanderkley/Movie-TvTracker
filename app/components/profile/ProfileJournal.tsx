@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/app/utils/supabase/client";
+import PersonalLibrary, { LibraryStatistics } from "../library/PersonalLibrary";
 
 interface SavedReview {
   id: string;
@@ -100,7 +101,7 @@ export default function ProfileJournal({ userId }: { userId: string }) {
     <section className="space-y-6" aria-label="Viewing journal">
       <div className="border-l-4 border-primary pl-4">
         <h2 className="text-2xl font-bold">Your viewing journal</h2>
-        <p className="mt-1 text-sm text-text-muted">Your ratings and reviews in one place.</p>
+        <p className="mt-1 text-sm text-text-muted">Your ratings, favourites and viewing activity in one place.</p>
       </div>
       {loading ? (
         <p role="status" className="text-sm text-text-muted">Loading your reviews...</p>
@@ -121,6 +122,7 @@ export default function ProfileJournal({ userId }: { userId: string }) {
           )}
         </>
       )}
+      {activeTab === "Overview" && <LibraryStatistics userId={userId} />}
       <div role="group" aria-label="Journal sections" className="flex flex-wrap gap-2 rounded-xl border border-border bg-surface p-2">
         {tabs.map((tab) => (
           <button key={tab} type="button" aria-pressed={activeTab === tab} onClick={() => setActiveTab(tab)} className={`rounded-lg px-4 py-2.5 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-primary ${activeTab === tab ? "bg-primary text-primary-foreground" : "text-text-secondary hover:bg-surface-elevated hover:text-foreground"}`}>
@@ -148,10 +150,10 @@ export default function ProfileJournal({ userId }: { userId: string }) {
         </section>
       )}
       {activeTab === "Favourites" && (
-        <p className="rounded-xl border border-border bg-surface p-5 text-sm text-text-muted">Favourite titles are not available yet.</p>
+        <PersonalLibrary key="favourites" userId={userId} table="favourites" />
       )}
       {activeTab === "Activity" && (
-        <p className="rounded-xl border border-border bg-surface p-5 text-sm text-text-muted">Viewing history is not available yet.</p>
+        <PersonalLibrary key="history" userId={userId} table="viewing_history" />
       )}
     </section>
   );
