@@ -1,113 +1,126 @@
 "use client";
 
-import { useState } from "react";
-import Image from "next/image";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { getImageUrl } from "@/app/utils/tmdb";
-import { initialFavourites, journalTitles, journalReviews, viewingHistory } from "@/app/data/mockJournal";
-import { formatWatchTime, getJournalStats, titleHref, type JournalTitle } from "./journal";
+import { createClient } from "@/app/utils/supabase/client";
+
+interface SavedReview {
+  id: string;
+  TMDBID: number;
+  media_type: "movie" | "tv";
+  review_score: number;
+  review_text: string | null;
+  created_at: string;
+}
+
+interface TitledReview extends SavedReview {
+  title: string;
+}
 
 type JournalTab = "Overview" | "Favourites" | "Reviews" | "Activity";
 const tabs: JournalTab[] = ["Overview", "Favourites", "Reviews", "Activity"];
 
-function TitleCard({ title, favourite, onToggle }: {
-  title: JournalTitle;
-  favourite: boolean;
-  onToggle: (key: string) => void;
-}) {
-  const poster = getImageUrl(title.posterPath);
-  return (
-    <article className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-surface">
-      <Link href={titleHref(title)} className="group block flex-1 focus-visible:outline-2 focus-visible:outline-primary">
-        <div className="relative aspect-[2/3] overflow-hidden bg-surface-elevated">
-          {poster ? (
-            <Image src={poster} alt={`${title.title} poster`} fill sizes="(max-width: 640px) 50vw, 250px" className="object-cover transition group-hover:scale-105" />
-          ) : (
-            <div className="flex h-full flex-col items-center justify-center gap-2 bg-linear-to-br from-navigation to-surface-elevated p-3 text-center">
-              <span className="text-xs font-semibold tracking-widest text-primary">TV SERIES</span>
-              <span className="font-semibold">{title.title}</span>
-              <span className="text-xs text-text-muted">No poster available</span>
-            </div>
-          )}
-        </div>
-        <div className="p-3">
-          <h4 className="wrap-break-word font-semibold group-hover:text-primary">{title.title}</h4>
-          <p className="mt-1 text-xs text-text-muted">{title.year} · {title.mediaType === "movie" ? "Movie" : "TV show"}</p>
-        </div>
-      </Link>
-      <button type="button" aria-pressed={favourite} onClick={() => onToggle(title.key)} className={`m-3 mt-0 rounded-lg border px-2 py-2 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-primary ${favourite ? "border-primary/40 bg-primary/10 text-primary" : "border-border text-text-secondary hover:border-primary hover:text-primary"}`}>
-        {favourite ? "♥ Remove favourite" : "♡ Add favourite"}
-      </button>
-    </article>
-  );
+function reviewHref(review: SavedReview) {
+  return `/${review.media_type === "movie" ? "movies" : "tv"}/${review.TMDBID}`;
 }
 
-export default function ProfileJournal() {
+async function getReviewTitle(review: SavedReview, signal: AbortSignal) {
+  const fallback = `${review.media_type === "movie" ? "Movie" : "TV show"} #${review.TMDBID}`;
+  const path = review.media_type === "movie" ? "movies" : "tv";
+  try {
+    const response = await fetch(`/api/${path}/${review.TMDBID}`, { signal });
+    if (!response.ok) return fallback;
+    const data = await response.json();
+    const title = review.media_type === "movie" ? data.movie?.title : data.show?.name;
+    return typeof title === "string" && title ? title : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+export default function ProfileJournal({ userId }: { userId: string }) {
   const [activeTab, setActiveTab] = useState<JournalTab>("Overview");
-  const [favourites, setFavourites] = useState<string[]>(initialFavourites);
-  const stats = getJournalStats(journalTitles, viewingHistory, journalReviews);
-  const favouriteTitles = journalTitles.filter((title) => favourites.includes(title.key));
-  const availableTitles = journalTitles.filter((title) => !favourites.includes(title.key));
-  const sortedHistory = [...viewingHistory].sort((a, b) => b.watchedOn.localeCompare(a.watchedOn));
-  const sortedReviews = [...journalReviews].sort((a, b) => b.reviewedOn.localeCompare(a.reviewedOn));
+  const [reviews, setReviews] = useState<TitledReview[]>([]);
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  function toggleFavourite(key: string) {
-    setFavourites((previous) => previous.includes(key)
-      ? previous.filter((item) => item !== key)
-      : [...previous, key]);
-  }
+  useEffect(() => {
+    const controller = new AbortController();
 
-  function renderTitles(titles: JournalTitle[], emptyMessage: string) {
-    return titles.length === 0 ? (
-      <p className="rounded-xl border border-border bg-surface p-6 text-sm text-text-muted">{emptyMessage}</p>
-    ) : (
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        {titles.map((title) => <TitleCard key={title.key} title={title} favourite={favourites.includes(title.key)} onToggle={toggleFavourite} />)}
-      </div>
-    );
-  }
+    async function loadReviews() {
+      try {
+        // The reviews table is public, so explicitly filter by the current author.
+        const { data, count, error } = await createClient()
+          .from("reviews")
+          .select("id, TMDBID, media_type, review_score, review_text, created_at", { count: "exact" })
+          .eq("user_id", userId)
+          .order("created_at", { ascending: false })
+          .order("id", { ascending: false })
+          .limit(100)
+          .abortSignal(controller.signal);
 
-  function renderActivity(limit?: number) {
-    const records = limit === undefined ? sortedHistory : sortedHistory.slice(0, limit);
-    return records.length === 0 ? <p className="text-sm text-text-muted">No viewing activity yet.</p> : (
-      <div className="divide-y divide-border rounded-xl border border-border bg-surface">
-        {records.map((record) => {
-          const title = journalTitles.find((item) => item.key === record.titleKey);
-          if (!title) return null;
-          return (
-            <article key={record.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
-              <div>
-                <Link href={titleHref(title)} className="font-semibold hover:text-primary">{title.title}</Link>
-                <p className="mt-1 text-sm text-text-muted">{record.description} · {formatWatchTime(record.minutes)}</p>
-              </div>
-              <time dateTime={record.watchedOn} className="text-xs text-text-muted">{record.watchedOn}</time>
-            </article>
-          );
-        })}
-      </div>
-    );
-  }
+        if (controller.signal.aborted) return;
+        if (error || !data) {
+          setError("Unable to load your reviews. Please try again.");
+          return;
+        }
+        // Review records store title identifiers; the detail API provides display names.
+        const titledReviews = await Promise.all((data as SavedReview[]).map(async (review) => ({
+          ...review,
+          title: await getReviewTitle(review, controller.signal),
+        })));
+        if (!controller.signal.aborted) {
+          setReviews(titledReviews);
+          setTotal(count ?? titledReviews.length);
+        }
+      } catch {
+        if (!controller.signal.aborted) setError("Unable to load your reviews. Please try again.");
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    }
+
+    void loadReviews();
+    return () => controller.abort();
+  }, [userId]);
+
+  const average = reviews.length
+    ? (reviews.reduce((sum, review) => sum + review.review_score, 0) / reviews.length).toFixed(1)
+    : "—";
+  const stats = [
+    { label: "Reviews", value: total },
+    { label: "Movies rated", value: reviews.filter((review) => review.media_type === "movie").length },
+    { label: "TV shows rated", value: reviews.filter((review) => review.media_type === "tv").length },
+    { label: "Average rating", value: reviews.length ? `${average} / 5` : average },
+  ];
+  const visibleReviews = activeTab === "Overview" ? reviews.slice(0, 3) : reviews;
 
   return (
     <section className="space-y-6" aria-label="Viewing journal">
       <div className="border-l-4 border-primary pl-4">
         <h2 className="text-2xl font-bold">Your viewing journal</h2>
-        <p className="mt-1 text-sm text-text-muted">Your favourite titles, activity and reviews in one place.</p>
+        <p className="mt-1 text-sm text-text-muted">Your ratings and reviews in one place.</p>
       </div>
-      <p className="rounded-lg border border-primary/30 bg-primary/10 p-3 text-xs text-primary">Development preview: viewing history and reviews use sample records. Favourite changes are not saved.</p>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {[
-          { label: "Movies watched", value: stats.movies },
-          { label: "TV shows watched", value: stats.shows },
-          { label: "Watch time", value: formatWatchTime(stats.minutes) },
-          { label: "Reviews", value: stats.reviews },
-        ].map((stat) => (
-          <article key={stat.label} className="rounded-xl border border-border bg-surface p-4 sm:p-5">
-            <p className="text-xs text-text-muted sm:text-sm">{stat.label}</p>
-            <p className="mt-2 text-2xl font-bold text-primary sm:text-3xl">{stat.value}</p>
-          </article>
-        ))}
-      </div>
+      {loading ? (
+        <p role="status" className="text-sm text-text-muted">Loading your reviews...</p>
+      ) : error ? (
+        <p role="alert" className="rounded-lg border border-error/40 bg-error/10 p-3 text-sm text-error">{error}</p>
+      ) : (
+        <>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {stats.map((stat) => (
+              <article key={stat.label} className="rounded-xl border border-border bg-surface p-4 sm:p-5">
+                <p className="text-xs text-text-muted sm:text-sm">{stat.label}</p>
+                <p className="mt-2 text-2xl font-bold text-primary sm:text-3xl">{stat.value}</p>
+              </article>
+            ))}
+          </div>
+          {total > reviews.length && (
+            <p className="text-sm text-text-muted">Showing your {reviews.length} most recent reviews. Rating statistics reflect these reviews.</p>
+          )}
+        </>
+      )}
       <div role="group" aria-label="Journal sections" className="flex flex-wrap gap-2 rounded-xl border border-border bg-surface p-2">
         {tabs.map((tab) => (
           <button key={tab} type="button" aria-pressed={activeTab === tab} onClick={() => setActiveTab(tab)} className={`rounded-lg px-4 py-2.5 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-primary ${activeTab === tab ? "bg-primary text-primary-foreground" : "text-text-secondary hover:bg-surface-elevated hover:text-foreground"}`}>
@@ -115,50 +128,30 @@ export default function ProfileJournal() {
           </button>
         ))}
       </div>
-      {(activeTab === "Overview" || activeTab === "Favourites") && (
+      {(activeTab === "Overview" || activeTab === "Reviews") && !loading && !error && (
         <section className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-xl font-semibold">Favourite titles ({favouriteTitles.length})</h3>
-            {activeTab === "Overview" && <button type="button" onClick={() => setActiveTab("Favourites")} className="text-sm font-medium text-primary hover:underline">Manage favourites →</button>}
+            <h3 className="text-xl font-semibold">{activeTab === "Overview" ? "Recent reviews" : "Your reviews"}</h3>
+            {activeTab === "Overview" && <button type="button" onClick={() => setActiveTab("Reviews")} className="text-sm text-primary hover:underline">View all →</button>}
           </div>
-          {renderTitles(favouriteTitles, "No favourites yet. Add a title from the Favourites section.")}
-          {activeTab === "Favourites" && <><h3 className="pt-3 text-lg font-semibold">Available sample titles</h3>{renderTitles(availableTitles, "All available sample titles are in your favourites.")}</>}
-        </section>
-      )}
-      {activeTab === "Overview" && (
-        <section className="space-y-4 rounded-xl border border-border bg-surface p-5">
-          <h3 className="text-xl font-semibold">Favourite genres</h3>
-          <p className="text-xs text-text-muted">Share of genre tags across unique watched titles. Titles can have multiple genres.</p>
-          {stats.genres.length === 0 ? <p className="text-sm text-text-muted">No viewing history yet.</p> : stats.genres.map((genre) => (
-            <div key={genre.name}>
-              <div className="mb-2 flex justify-between gap-3 text-sm"><span>{genre.name}</span><span className="text-text-muted">{genre.percentage}%</span></div>
-              <div className="h-2 overflow-hidden rounded-full bg-surface-elevated"><div className="h-full rounded-full bg-primary" style={{ width: `${genre.percentage}%` }} /></div>
-            </div>
+          {visibleReviews.length === 0 && <p className="rounded-xl border border-border bg-surface p-5 text-sm text-text-muted">No reviews yet. Rate a movie or TV show to start your journal.</p>}
+          {visibleReviews.map((review) => (
+            <article key={review.id} className="space-y-3 rounded-xl border border-border bg-surface p-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <Link href={reviewHref(review)} className="font-semibold hover:text-primary">{review.title}</Link>
+                <span className="text-primary" aria-label={`${review.review_score} out of 5 stars`}>★ {review.review_score} / 5</span>
+              </div>
+              {review.review_text && <p className="whitespace-pre-wrap wrap-break-word text-sm text-text-secondary">{review.review_text}</p>}
+              <time dateTime={review.created_at} className="text-xs text-text-muted">{review.created_at.slice(0, 10)}</time>
+            </article>
           ))}
         </section>
       )}
-      {activeTab === "Reviews" && (
-        <section className="space-y-4">
-          <h3 className="text-xl font-semibold">Your reviews ({journalReviews.length})</h3>
-          {sortedReviews.length === 0 && <p className="text-sm text-text-muted">No reviews yet.</p>}
-          {sortedReviews.map((review) => {
-            const title = journalTitles.find((item) => item.key === review.titleKey);
-            if (!title) return null;
-            return (
-              <article key={review.titleKey} className="space-y-3 rounded-xl border border-border bg-surface p-5">
-                <div className="flex flex-wrap justify-between gap-3"><Link href={titleHref(title)} className="font-semibold hover:text-primary">{title.title}</Link><span aria-label={`${review.rating} out of 5 stars`} className="text-primary">{"★".repeat(review.rating)}{"☆".repeat(5 - review.rating)}</span></div>
-                <p className="text-sm leading-relaxed text-text-secondary">{review.text}</p>
-                <time dateTime={review.reviewedOn} className="text-xs text-text-muted">{review.reviewedOn} · Sample review</time>
-              </article>
-            );
-          })}
-        </section>
+      {activeTab === "Favourites" && (
+        <p className="rounded-xl border border-border bg-surface p-5 text-sm text-text-muted">Favourite titles are not available yet.</p>
       )}
-      {(activeTab === "Overview" || activeTab === "Activity") && (
-        <section className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-xl font-semibold">{activeTab === "Overview" ? "Recent activity" : "Viewing activity"}</h3>{activeTab === "Overview" && <button type="button" onClick={() => setActiveTab("Activity")} className="text-sm font-medium text-primary hover:underline">View all →</button>}</div>
-          {renderActivity(activeTab === "Overview" ? 3 : undefined)}
-        </section>
+      {activeTab === "Activity" && (
+        <p className="rounded-xl border border-border bg-surface p-5 text-sm text-text-muted">Viewing history is not available yet.</p>
       )}
     </section>
   );

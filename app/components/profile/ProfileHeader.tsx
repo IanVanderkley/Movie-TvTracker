@@ -41,7 +41,7 @@ export default function ProfileHeader({
           {profile.displayName}
         </h1>
         <p className="mt-1 wrap-break-word text-sm text-text-muted">
-          @{profile.username}
+          {profile.username ? `@${profile.username}` : "No username selected"}
         </p>
         <p className="mt-4 max-w-2xl whitespace-pre-wrap wrap-break-word leading-relaxed text-text-secondary">
           {profile.biography || "No biography added yet."}
