@@ -257,6 +257,8 @@ export default function MovieDetails({
         <ReviewSection
           key={movie.id}
           title={movie.title}
+          mediaId={movie.id}
+          mediaType="movie"
           isDemo={isDemo}
         />
       </div>

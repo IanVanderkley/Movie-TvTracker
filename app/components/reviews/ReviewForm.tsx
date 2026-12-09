@@ -6,7 +6,8 @@ interface ReviewFormProps {
   initialRating?: number;
   initialText?: string;
   isEditing?: boolean;
-  onSubmit: (rating: number, text: string) => void;
+  onSubmit: (rating: number, text: string) => Promise<void>;
+  busy?: boolean;
   onCancel?: () => void;
 }
 
@@ -15,22 +16,25 @@ export default function ReviewForm({
   initialText = "",
   isEditing = false,
   onSubmit,
+  busy = false,
   onCancel,
 }: ReviewFormProps) {
   const [rating, setRating] = useState(initialRating);
   const [text, setText] = useState(initialText);
   const [error, setError] = useState("");
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (rating === 0) {
-      setError("Please select a star rating.");
-      return;
-    }
+    if (busy) return;
 
-    if (text.trim().length === 0) {
-      setError("Please write a review.");
+    if (
+      !Number.isFinite(rating) ||
+      rating < 0.5 ||
+      rating > 5 ||
+      !Number.isInteger(rating * 2)
+    ) {
+      setError("Please select a star rating.");
       return;
     }
 
@@ -39,10 +43,9 @@ export default function ReviewForm({
       return;
     }
 
-    onSubmit(rating, text.trim());
     setError("");
-    setRating(0);
-    setText("");
+    // Retain the draft if the database operation fails.
+    await onSubmit(rating, text.trim());
   }
 
   return (
@@ -68,6 +71,7 @@ export default function ReviewForm({
             <button
               key={star}
               type="button"
+              disabled={busy}
               aria-label={`${star} out of 5 stars`}
               aria-pressed={rating === star}
               onClick={() => {
@@ -88,6 +92,25 @@ export default function ReviewForm({
             {rating}/5
           </span>
         </div>
+        <label className="mt-3 flex flex-wrap items-center gap-3 text-sm text-text-secondary">
+          Precise rating
+          <select
+            value={rating}
+            disabled={busy}
+            onChange={(event) => {
+              setRating(Number(event.target.value));
+              setError("");
+            }}
+            className="rounded-lg border border-border bg-background p-2"
+          >
+            <option value={0}>Select rating</option>
+            {Array.from({ length: 10 }, (_, index) => (index + 1) / 2).map((value) => (
+              <option key={value} value={value}>
+                {value} / 5
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
 
       <div>
@@ -95,11 +118,12 @@ export default function ReviewForm({
           htmlFor="review-text"
           className="mb-2 block text-sm font-medium"
         >
-          Your review
+          Your review (optional)
         </label>
 
         <textarea
           id="review-text"
+          disabled={busy}
           value={text}
           onChange={(event) => {
             setText(event.target.value);
@@ -129,6 +153,7 @@ export default function ReviewForm({
         {isEditing && (
           <button
             type="button"
+            disabled={busy}
             onClick={onCancel}
             className="cursor-pointer rounded-lg border border-border px-5 py-3 text-sm font-medium transition hover:bg-surface-elevated"
           >
@@ -138,9 +163,10 @@ export default function ReviewForm({
 
         <button
           type="submit"
+          disabled={busy}
           className="cursor-pointer rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground transition hover:bg-primary-hover"
         >
-          {isEditing ? "Save changes" : "Post review"}
+          {busy ? "Saving…" : isEditing ? "Save changes" : "Post review"}
         </button>
       </div>
     </form>

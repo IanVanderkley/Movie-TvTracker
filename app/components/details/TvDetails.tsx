@@ -178,7 +178,13 @@ export default function TvDetails({ id }: TvDetailsProps) {
         </section>
 
         <CastAndCrew cast={show.credits?.cast ?? []} crew={show.credits?.crew ?? []} />
-        <ReviewSection key={`tv-${show.id}`} title={show.name} isDemo={isDemo} />
+        <ReviewSection
+          key={`tv-${show.id}`}
+          title={show.name}
+          mediaId={show.id}
+          mediaType="tv"
+          isDemo={isDemo}
+        />
       </div>
     </main>
   );
