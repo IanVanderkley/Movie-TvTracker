@@ -5,7 +5,6 @@
 -- Based on the four public tables inspected on December 8, 2026.
 -- No auth users are deleted. No existing table or data row is deleted.
 -- This draft intentionally aborts if the four public tables have any rows.
--- Re-audit first if another group member has added data since the inspection.
 
 BEGIN;
 SET LOCAL lock_timeout = '5s';
@@ -85,7 +84,6 @@ ALTER TABLE public."TMDBID"
 
 -- Proposed deletion behaviour: preserve referenced catalogue titles.
 -- The original FK delete actions were truncated in the audit screenshots;
--- confirm the group's desired action before applying this change.
 ALTER TABLE public.reviews
   ADD CONSTRAINT reviews_title_fkey FOREIGN KEY ("TMDBID", media_type)
     REFERENCES public."TMDBID" ("TMDBID", media_type)
