@@ -107,7 +107,10 @@ function AccountProfile({ userId }: { userId: string }) {
     <main className="min-h-screen bg-background text-foreground">
       <div className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 sm:py-10">
         <div>
-          <Link href="/search" className="text-sm text-text-secondary transition hover:text-primary">← Back to search</Link>
+          <div className="flex flex-wrap gap-4 text-sm">
+            <Link href="/search" className="text-text-secondary transition hover:text-primary">← Back to search</Link>
+            <Link href="/account/watchlist" className="text-primary hover:underline">My watchlist</Link>
+          </div>
           <p className="mt-6 text-xs font-semibold uppercase tracking-widest text-primary">Your cinematic journal</p>
           <p className="mt-1 text-sm text-text-muted">Manage your personal profile and viewing identity.</p>
         </div>

@@ -55,7 +55,7 @@ export default function MovieSearch() {
             <strong>{movie.title}</strong>
             {movie.release_date ? ` (${movie.release_date.slice(0, 4)})` : ""}
             {movie.overview ? ` — ${movie.overview}` : ""}
-            <AddToWatchlistButton id={movie.id}/>
+            <AddToWatchlistButton id={movie.id} mediaType="movie" />
             <CreateReviewButton id={movie.id}/>
           </li>
          ))}

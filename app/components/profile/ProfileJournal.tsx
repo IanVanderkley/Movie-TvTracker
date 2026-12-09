@@ -142,7 +142,7 @@ export default function ProfileJournal({ userId }: { userId: string }) {
                 <span className="text-primary" aria-label={`${review.review_score} out of 5 stars`}>★ {review.review_score} / 5</span>
               </div>
               {review.review_text && <p className="whitespace-pre-wrap wrap-break-word text-sm text-text-secondary">{review.review_text}</p>}
-              <time dateTime={review.created_at} className="text-xs text-text-muted">{review.created_at.slice(0, 10)}</time>
+              <time dateTime={review.created_at} className="text-xs text-text-muted">{new Date(review.created_at).toLocaleDateString()}</time>
             </article>
           ))}
         </section>
