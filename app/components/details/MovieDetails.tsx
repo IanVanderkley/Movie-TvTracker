@@ -148,6 +148,7 @@ export default function MovieDetails({
                 <Image
                   src={poster}
                   alt={`${movie.title} poster`}
+                  loading="eager"
                   fill
                   sizes="(max-width: 768px) 224px, 288px"
                   className="object-cover"

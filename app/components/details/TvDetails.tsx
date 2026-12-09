@@ -93,7 +93,14 @@ export default function TvDetails({ id }: TvDetailsProps) {
           <div className="mt-10 flex flex-col items-center gap-8 md:flex-row md:items-start md:gap-12">
             <div className="relative aspect-[2/3] w-56 shrink-0 overflow-hidden rounded-xl border border-border bg-surface shadow-xl md:w-72">
               {poster ? (
-                <Image src={poster} alt={`${show.name} poster`} fill sizes="(max-width: 768px) 224px, 288px" className="object-cover" />
+                <Image
+                  src={poster}
+                  alt={`${show.name} poster`}
+                  loading="eager"
+                  fill
+                  sizes="(max-width: 768px) 224px, 288px"
+                  className="object-cover"
+                />
               ) : (
                 <div className="flex h-full flex-col items-center justify-center gap-4 bg-linear-to-br from-surface-elevated to-background p-6 text-center">
                   <span className="text-xs font-semibold tracking-widest text-primary">TV SERIES</span>
