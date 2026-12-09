@@ -29,9 +29,8 @@ export default function CreditsFooter() {
             <Image
               src="/blue_square_1-5bdc75aaebeb75dc7ae79426ddd9be3b2be1e342510f8202baf6bffa71d7f5c4.svg"
               alt="The Movie Database (TMDB)"
-              width={64}
-              height={64}
-              style={{ width: "64px", height: "auto" }}
+              width={112}
+              height={48}
               unoptimized
             />
           </a>
