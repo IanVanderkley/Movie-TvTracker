@@ -5,23 +5,16 @@ import Image from "next/image";
 import Link from "next/link";
 import AddToWatchlistButton from "./AddToWatchlistButton";
 import { getImageUrl } from "@/app/utils/tmdb";
-import type { MediaType } from "@/app/utils/watchlist";
-
-interface SearchResult {
-  id: number;
-  mediaType: MediaType;
-  title: string;
-  overview: string;
-  releaseDate: string;
-  posterPath: string | null;
-}
-
-type SearchType = "all" | MediaType;
+import { genres, titleHref, type CatalogueTitle, type CatalogueResponse, type SearchType } from "@/app/utils/catalogue";
 
 export default function MovieSearch() {
-  const [results, setResults] = useState<SearchResult[]>([]);
+  const [results, setResults] = useState<CatalogueTitle[]>([]);
   const [query, setQuery] = useState("");
   const [mediaType, setMediaType] = useState<SearchType>("all");
+  const [genre, setGenre] = useState("");
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [submitted, setSubmitted] = useState({ title: "", type: "all", genre: "" });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [searched, setSearched] = useState(false);
@@ -29,18 +22,28 @@ export default function MovieSearch() {
 
   async function searchHandler(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const filters = { title: query.trim(), type: mediaType, genre };
+    setSubmitted(filters);
+    await loadResults(filters, 1);
+  }
+
+  // Reuse the submitted filters when paging, even if the form has been edited.
+  async function loadResults(filters: typeof submitted, nextPage: number) {
     setLoading(true);
     setError("");
     setSearched(false);
     setResults([]);
+    setPage(nextPage);
 
     try {
-      const params = new URLSearchParams({ title: query.trim(), type: mediaType });
+      const params = new URLSearchParams({ ...filters, page: String(nextPage) });
       const response = await fetch(`/api/search?${params}`);
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Unable to search for titles.");
-      setResults(data.results);
-      setIsDemo(data.isDemo);
+      const catalogue: CatalogueResponse = data;
+      setResults(catalogue.results);
+      setIsDemo(catalogue.isDemo);
+      setTotalPages(catalogue.totalPages);
       setSearched(true);
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : "Unable to search for titles.");
@@ -80,6 +83,13 @@ export default function MovieSearch() {
               <option value="tv">TV shows</option>
             </select>
           </div>
+          <div>
+            <label htmlFor="search-genre" className="mb-2 block text-sm font-medium">Genre</label>
+            <select id="search-genre" value={genre} disabled={loading} onChange={(event) => setGenre(event.target.value)} className="max-w-full rounded-lg border border-border bg-background px-4 py-3">
+              <option value="">All genres</option>
+              {genres.map((item) => <option key={item.key} value={item.key}>{item.label}</option>)}
+            </select>
+          </div>
           <button type="submit" disabled={loading} className="rounded-lg bg-primary px-5 py-3 font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-50">
             {loading ? "Searching..." : "Search"}
           </button>
@@ -87,11 +97,11 @@ export default function MovieSearch() {
         {error && <p role="alert" className="rounded-lg border border-error/40 bg-error/10 p-4 text-error">{error}</p>}
         {isDemo && searched && <p className="text-sm text-primary">Sample catalogue — only local development titles are available.</p>}
         {searched && results.length === 0 && (
-          <p role="status" className="text-text-muted">{query.trim() ? "No matching titles found." : "Enter a title to search."}</p>
+          <p role="status" className="text-text-muted">{page < totalPages ? "No matching titles on this page. Try the next page." : "No matching titles found."}</p>
         )}
         <ul className="grid gap-4 lg:grid-cols-2">
           {results.map((title) => {
-            const href = `/${title.mediaType === "movie" ? "movies" : "tv"}/${title.id}`;
+            const href = titleHref(title);
             const poster = getImageUrl(title.posterPath, "w185");
             return (
               <li key={`${title.mediaType}-${title.id}`} className="flex gap-4 rounded-xl border border-border bg-surface p-4">
@@ -111,6 +121,13 @@ export default function MovieSearch() {
             );
           })}
         </ul>
+        {searched && totalPages > 1 && (
+          <div className="flex flex-wrap items-center justify-center gap-4">
+            <button type="button" disabled={loading || page <= 1} onClick={() => loadResults(submitted, page - 1)} className="rounded-lg border border-border px-4 py-2 disabled:opacity-40">Previous</button>
+            <span className="text-sm text-text-muted">Page {page} of {totalPages}</span>
+            <button type="button" disabled={loading || page >= totalPages} onClick={() => loadResults(submitted, page + 1)} className="rounded-lg border border-border px-4 py-2 disabled:opacity-40">Next</button>
+          </div>
+        )}
       </div>
     </main>
   );

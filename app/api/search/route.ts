@@ -1,17 +1,7 @@
 import { NextResponse } from "next/server";
 import { mockMovies } from "@/app/data/mockMovies";
 import { mockTvShows } from "@/app/data/mockTvShows";
-
-type MediaType = "movie" | "tv";
-
-interface SearchResult {
-  id: number;
-  mediaType: MediaType;
-  title: string;
-  overview: string;
-  releaseDate: string;
-  posterPath: string | null;
-}
+import { genres, type CatalogueMedia, type CatalogueTitle } from "@/app/utils/catalogue";
 
 interface TmdbResult {
   id: number;
@@ -21,82 +11,97 @@ interface TmdbResult {
   release_date?: string;
   first_air_date?: string;
   poster_path?: string | null;
+  genre_ids?: number[];
 }
 
 export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
   const query = params.get("title")?.trim() ?? "";
   const type = params.get("type") ?? "all";
+  const genreKey = params.get("genre") ?? "";
+  const genre = genres.find((item) => item.key === genreKey);
+  const page = Number(params.get("page") ?? "1");
 
-  if (!["all", "movie", "tv"].includes(type) || query.length > 200) {
+  if (!["all", "movie", "tv"].includes(type) || query.length > 200 ||
+      (genreKey && !genre) || !Number.isInteger(page) || page < 1 || page > 500) {
     return NextResponse.json({ error: "Invalid search parameters." }, { status: 400 });
   }
 
   const isDemo = process.env.NODE_ENV === "development" &&
     process.env.USE_MOCK_TMDB === "true";
+  const mediaTypes: CatalogueMedia[] = type === "all" ? ["movie", "tv"] : [type as CatalogueMedia];
 
-  // Search the same catalogue used by the details pages during local development.
-  if (isDemo) {
-    const titles: SearchResult[] = [
-      ...mockMovies.map((movie): SearchResult => ({
-        id: movie.id,
-        mediaType: "movie",
-        title: movie.title,
-        overview: movie.overview,
-        releaseDate: movie.release_date,
-        posterPath: movie.poster_path,
-      })),
-      ...mockTvShows.map((show): SearchResult => ({
-        id: show.id,
-        mediaType: "tv",
-        title: show.name,
-        overview: show.overview,
-        releaseDate: show.first_air_date,
-        posterPath: show.poster_path,
-      })),
-    ];
-
-    const results = titles.filter((title) =>
-      (type === "all" || title.mediaType === type) &&
-      title.title.toLowerCase().includes(query.toLowerCase())
-    );
-    return NextResponse.json({ results, isDemo });
+  function matchesGenre(title: CatalogueTitle) {
+    return !genre || genre[title.mediaType].some((id) => title.genreIds.includes(id));
   }
 
-  if (!query) return NextResponse.json({ results: [], isDemo });
+  // Use the same sample catalogue as the detail pages when developing offline.
+  if (isDemo) {
+    const titles: CatalogueTitle[] = [
+      ...mockMovies.map((movie): CatalogueTitle => ({
+        id: movie.id, mediaType: "movie", title: movie.title,
+        overview: movie.overview, releaseDate: movie.release_date,
+        posterPath: movie.poster_path, genreIds: movie.genres.map((item) => item.id),
+      })),
+      ...mockTvShows.map((show): CatalogueTitle => ({
+        id: show.id, mediaType: "tv", title: show.name,
+        overview: show.overview, releaseDate: show.first_air_date,
+        posterPath: show.poster_path, genreIds: show.genres.map((item) => item.id),
+      })),
+    ];
+    const results = page === 1 ? titles.filter((title) =>
+      mediaTypes.includes(title.mediaType) && matchesGenre(title) &&
+      title.title.toLowerCase().includes(query.toLowerCase())
+    ) : [];
+    return NextResponse.json({ results, isDemo, page, totalPages: 1 });
+  }
 
   const token = process.env.TMDB_READ_ACCESS_TOKEN;
   if (!token) {
-    return NextResponse.json({ error: "Search is currently unavailable." }, { status: 503 });
+    return NextResponse.json({ error: "The movie and TV catalogue is currently unavailable." }, { status: 503 });
   }
 
-  async function searchTitles(mediaType: MediaType): Promise<SearchResult[]> {
-    const url = new URL(`https://api.themoviedb.org/3/search/${mediaType}`);
-    url.searchParams.set("query", query);
+  async function searchTitles(mediaType: CatalogueMedia) {
+    if (genre && !genre[mediaType].length) return { results: [], totalPages: 0 };
+
+    // Text search does not accept genre filters; discovery does. Filter text
+    // results within each upstream page and preserve access to subsequent pages.
+    const url = new URL(`https://api.themoviedb.org/3/${query ? "search" : "discover"}/${mediaType}`);
     url.searchParams.set("include_adult", "false");
+    url.searchParams.set("page", String(page));
+    if (query) {
+      url.searchParams.set("query", query);
+    } else {
+      url.searchParams.set("sort_by", "popularity.desc");
+      if (genre) url.searchParams.set("with_genres", genre[mediaType].join("|"));
+    }
+
     const response = await fetch(url, {
       headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
       next: { revalidate: 3600 },
     });
-    if (!response.ok) throw new Error("TMDB search failed.");
+    if (!response.ok) throw new Error("TMDB catalogue request failed.");
 
-    const data: { results: TmdbResult[] } = await response.json();
-    // Normalize movie and television results for a common search interface.
-    return data.results.map((title) => ({
+    const data: { results: TmdbResult[]; total_pages: number } = await response.json();
+    const results = data.results.map((title): CatalogueTitle => ({
       id: title.id,
       mediaType,
       title: (mediaType === "movie" ? title.title : title.name) ?? "Untitled",
       overview: title.overview ?? "",
       releaseDate: (mediaType === "movie" ? title.release_date : title.first_air_date) ?? "",
       posterPath: title.poster_path ?? null,
-    }));
+      genreIds: title.genre_ids ?? [],
+    })).filter(matchesGenre);
+    return { results, totalPages: Math.min(data.total_pages, 500) };
   }
 
   try {
-    const mediaTypes: MediaType[] = type === "all" ? ["movie", "tv"] : [type as MediaType];
-    const results = (await Promise.all(mediaTypes.map(searchTitles))).flat();
-    return NextResponse.json({ results, isDemo });
+    const pages = await Promise.all(mediaTypes.map(searchTitles));
+    return NextResponse.json({
+      results: pages.flatMap((item) => item.results), isDemo, page,
+      totalPages: Math.max(1, ...pages.map((item) => item.totalPages)),
+    });
   } catch {
-    return NextResponse.json({ error: "Unable to search for titles. Please try again." }, { status: 502 });
+    return NextResponse.json({ error: "Unable to load titles. Please try again." }, { status: 502 });
   }
 }
