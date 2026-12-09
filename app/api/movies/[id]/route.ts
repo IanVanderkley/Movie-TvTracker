@@ -1,4 +1,3 @@
-
 import { NextResponse } from "next/server";
 import { mockMovies } from "@/app/data/mockMovies";
 
@@ -12,13 +11,14 @@ export async function GET(
 ) {
   const { id } = await params;
 
-  if (!/^[1-9]\d*$/.test(id)) {
+  if (!/^[1-9]\d*$/.test(id) || !Number.isSafeInteger(Number(id))) {
     return NextResponse.json(
       { error: "Invalid movie ID." },
       { status: 400 }
     );
   }
 
+  // Restrict sample metadata to development; production always uses TMDB.
   const useMockData =
     process.env.NODE_ENV === "development" &&
     process.env.USE_MOCK_TMDB === "true";

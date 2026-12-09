@@ -1,7 +1,5 @@
-import MovieSearch from "../components/MovieSearch"
+import MovieSearch from "../components/MovieSearch";
 
-export default function Search() {
-    return(
-        <MovieSearch/>
-    )
+export default function SearchPage() {
+  return <MovieSearch />;
 }

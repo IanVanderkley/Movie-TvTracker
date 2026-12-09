@@ -1,6 +1,9 @@
 import { createClient } from "@/app/utils/supabase/client";
 
-export type MediaType = "movie" | "tv";
+import { registerTitle } from "./registerTitle";
+import type { MediaType } from "./media";
+
+export { titleHref, type MediaType } from "./media";
 
 export interface WatchlistEntry {
   TMDBID: number;
@@ -8,19 +11,10 @@ export interface WatchlistEntry {
   list_placement: number;
 }
 
-export function titleHref(id: number, mediaType: MediaType) {
-  return `/${mediaType === "movie" ? "movies" : "tv"}/${id}`;
-}
-
 export async function addWatchlistEntry(userId: string, id: number, mediaType: MediaType) {
   const supabase = createClient();
 
-  // Register the title before adding a reference to it in the watchlist.
-  const { error: titleError } = await supabase
-    .from("TMDBID")
-    .insert({ TMDBID: id, media_type: mediaType });
-
-  if (titleError && titleError.code !== "23505") throw titleError;
+  await registerTitle(supabase, id, mediaType);
 
   // Append after the highest position, including when earlier entries were removed.
   const { data: last, error: positionError } = await supabase

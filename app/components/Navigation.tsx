@@ -16,7 +16,14 @@ export default function Navigation() {
           <Link href="/account/watchlist" className="hover:text-primary">Watchlists</Link>
           <Link href="/account" className="hover:text-primary">Profile</Link>
         </div>
-        {!loading && !user && <Link href="/sign-in" className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Sign in</Link>}
+        {!loading && (
+          <Link
+            href="/sign-in"
+            className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary-hover"
+          >
+            {user ? "Account / sign out" : "Sign in"}
+          </Link>
+        )}
       </nav>
     </header>
   );

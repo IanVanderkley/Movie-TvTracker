@@ -1,8 +1,6 @@
+import { redirect } from "next/navigation";
+
 export default function ReviewsPage() {
-  return (
-    <main>
-      <h1>My Reviews</h1>
-      <p>Reviews page coming soon.</p>
-    </main>
-  );
+  // Personal reviews are managed from the profile journal.
+  redirect("/account");
 }

@@ -6,6 +6,7 @@ interface TvPageProps {
 }
 
 export default function TvPage({ params }: TvPageProps) {
+  // Resolve route parameters inside Suspense for partial prerendering.
   return (
     <Suspense fallback={<main className="min-h-screen p-10">Loading TV show...</main>}>
       <TvPageContent params={params} />

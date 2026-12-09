@@ -21,6 +21,7 @@ export default function TvDetails({ id }: TvDetailsProps) {
   const [isDemo, setIsDemo] = useState(false);
 
   useEffect(() => {
+    // Cancel the detail request when leaving this title.
     const controller = new AbortController();
 
     async function fetchShow() {
@@ -74,6 +75,7 @@ export default function TvDetails({ id }: TvDetailsProps) {
   const lastYear = show.last_air_date?.slice(0, 4);
   const years = year && show.status === "Ended" && lastYear && lastYear !== year
     ? `${year}–${lastYear}` : year;
+  // TMDB uses season zero for specials rather than regular seasons.
   const seasons = (show.seasons ?? []).filter((season) => season.season_number > 0);
 
   return (

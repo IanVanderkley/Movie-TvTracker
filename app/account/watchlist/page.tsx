@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useAuth } from "@/app/components/auth/AuthContext";
 import { createClient } from "@/app/utils/supabase/client";
-import { getImageUrl } from "@/app/utils/tmdb";
+import { loadTitleDetails } from "@/app/utils/titleDetails";
 import { removeWatchlistEntry, titleHref, type WatchlistEntry } from "@/app/utils/watchlist";
 
 interface SavedTitle extends WatchlistEntry {
@@ -16,28 +16,7 @@ interface SavedTitle extends WatchlistEntry {
 const pageSize = 20;
 
 async function loadTitle(entry: WatchlistEntry, signal: AbortSignal): Promise<SavedTitle> {
-  const fallback = {
-    ...entry,
-    title: `${entry.media_type === "movie" ? "Movie" : "TV show"} #${entry.TMDBID}`,
-    poster: null,
-  };
-
-  // Title metadata is retrieved separately so saved entries remain accessible
-  // even if the external catalogue is temporarily unavailable.
-  try {
-    const response = await fetch(`/api${titleHref(entry.TMDBID, entry.media_type)}`, { signal });
-    if (!response.ok) return fallback;
-    const data = await response.json();
-    const details = entry.media_type === "movie" ? data.movie : data.show;
-    const title = entry.media_type === "movie" ? details?.title : details?.name;
-    return {
-      ...entry,
-      title: typeof title === "string" && title ? title : fallback.title,
-      poster: typeof details?.poster_path === "string" ? getImageUrl(details.poster_path, "w185") : null,
-    };
-  } catch {
-    return fallback;
-  }
+  return { ...entry, ...await loadTitleDetails(entry.TMDBID, entry.media_type, signal) };
 }
 
 export default function WatchlistPage() {

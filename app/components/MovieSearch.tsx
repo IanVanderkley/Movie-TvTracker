@@ -4,8 +4,9 @@ import { useState, type FormEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import AddToWatchlistButton from "./AddToWatchlistButton";
+import { titleHref } from "@/app/utils/media";
 import { getImageUrl } from "@/app/utils/tmdb";
-import { genres, titleHref, type CatalogueTitle, type CatalogueResponse, type SearchType } from "@/app/utils/catalogue";
+import { genres, type CatalogueTitle, type CatalogueResponse, type SearchType } from "@/app/utils/catalogue";
 
 export default function MovieSearch() {
   const [results, setResults] = useState<CatalogueTitle[]>([]);
@@ -101,7 +102,7 @@ export default function MovieSearch() {
         )}
         <ul className="grid gap-4 lg:grid-cols-2">
           {results.map((title) => {
-            const href = titleHref(title);
+            const href = titleHref(title.id, title.mediaType);
             const poster = getImageUrl(title.posterPath, "w185");
             return (
               <li key={`${title.mediaType}-${title.id}`} className="flex gap-4 rounded-xl border border-border bg-surface p-4">

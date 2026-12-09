@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { createClient } from "@/app/utils/supabase/client";
-import { getImageUrl } from "@/app/utils/tmdb";
+import { loadTitleDetails } from "@/app/utils/titleDetails";
 import { titleHref, type MediaType } from "@/app/utils/watchlist";
 import type { LibraryTable } from "@/app/utils/personalLibrary";
 
@@ -23,27 +23,7 @@ interface DisplayEntry extends LibraryEntry {
 const pageSize = 20;
 
 async function getTitleDetails(entry: LibraryEntry, signal: AbortSignal): Promise<DisplayEntry> {
-  const fallback = {
-    ...entry,
-    title: `${entry.media_type === "movie" ? "Movie" : "TV show"} #${entry.TMDBID}`,
-    poster: null,
-  };
-
-  try {
-    const path = entry.media_type === "movie" ? "movies" : "tv";
-    const response = await fetch(`/api/${path}/${entry.TMDBID}`, { signal });
-    if (!response.ok) return fallback;
-    const data = await response.json();
-    const details = entry.media_type === "movie" ? data.movie : data.show;
-    const title = entry.media_type === "movie" ? details?.title : details?.name;
-    return {
-      ...entry,
-      title: typeof title === "string" && title ? title : fallback.title,
-      poster: typeof details?.poster_path === "string" ? getImageUrl(details.poster_path, "w185") : null,
-    };
-  } catch {
-    return fallback;
-  }
+  return { ...entry, ...await loadTitleDetails(entry.TMDBID, entry.media_type, signal) };
 }
 
 export function LibraryStatistics({ userId }: { userId: string }) {

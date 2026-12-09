@@ -1,4 +1,3 @@
-
 import { Suspense } from "react";
 import MovieDetails from "@/app/components/details/MovieDetails";
 
@@ -9,6 +8,7 @@ interface MoviePageProps {
 export default function MoviePage({
   params,
 }: MoviePageProps) {
+  // Resolve route parameters inside Suspense for partial prerendering.
   return (
     <Suspense
       fallback={

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "../auth/AuthContext";
 import { createClient } from "@/app/utils/supabase/client";
+import { registerTitle } from "@/app/utils/registerTitle";
 import ReviewForm from "./ReviewForm";
 import ReviewCard, { type Review } from "./ReviewCard";
 
@@ -67,6 +68,7 @@ function ReviewList({
   const [reload, setReload] = useState(0);
 
   const ownReview = reviews.find((review) => review.user_id === userId);
+  // The average represents the reviews returned by the current API request.
   const averageRating = reviews.length > 0
     ? reviews.reduce((total, review) => total + review.review_score, 0) / reviews.length
     : 0;
@@ -127,14 +129,7 @@ function ReviewList({
           review.id === ownReview.id ? data : review
         ));
       } else {
-        // Movies and TV shows can share a numeric TMDB identifier.
-        // Register both identifier and media type before inserting the review.
-        const { error: titleError } = await supabase
-          .from("TMDBID")
-          .insert({ TMDBID: mediaId, media_type: mediaType });
-
-        // A unique-constraint violation means the catalogue entry already exists.
-        if (titleError && titleError.code !== "23505") throw titleError;
+        await registerTitle(supabase, mediaId, mediaType);
 
         const { data, error } = await supabase
           .from("reviews")

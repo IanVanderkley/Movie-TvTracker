@@ -109,7 +109,7 @@ export default function ProfileForm({
             setError("");
           }}
           className={`${inputClasses} resize-y`}
-          placeholder="Tell other viewers a little about yourself..."
+          placeholder="Tell us a little about yourself..."
         />
         <p className="mt-2 text-right text-xs text-text-muted">{biography.length}/300 characters</p>
       </div>

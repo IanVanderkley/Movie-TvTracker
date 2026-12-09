@@ -8,10 +8,11 @@ interface RouteProps {
 export async function GET(request: Request, { params }: RouteProps) {
   const { id } = await params;
 
-  if (!/^[1-9]\d*$/.test(id)) {
+  if (!/^[1-9]\d*$/.test(id) || !Number.isSafeInteger(Number(id))) {
     return NextResponse.json({ error: "Invalid TV show ID." }, { status: 400 });
   }
 
+  // Restrict sample metadata to development; production always uses TMDB.
   const useMockData =
     process.env.NODE_ENV === "development" &&
     process.env.USE_MOCK_TMDB === "true";

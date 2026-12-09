@@ -35,7 +35,7 @@ export async function GET(request: Request) {
     return !genre || genre[title.mediaType].some((id) => title.genreIds.includes(id));
   }
 
-  // Use the same sample catalogue as the detail pages when developing offline.
+  // Use the same sample catalogue as the detail pages when developing without API credentials.
   if (isDemo) {
     const titles: CatalogueTitle[] = [
       ...mockMovies.map((movie): CatalogueTitle => ({
@@ -68,7 +68,6 @@ export async function GET(request: Request) {
     // results within each upstream page and preserve access to subsequent pages.
     const url = new URL(`https://api.themoviedb.org/3/${query ? "search" : "discover"}/${mediaType}`);
     url.searchParams.set("include_adult", "false");
-    url.searchParams.set("page", String(page));
     if (query) {
       url.searchParams.set("query", query);
     } else {
@@ -76,13 +75,23 @@ export async function GET(request: Request) {
       if (genre) url.searchParams.set("with_genres", genre[mediaType].join("|"));
     }
 
-    const response = await fetch(url, {
-      headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
-      next: { revalidate: 3600 },
-    });
-    if (!response.ok) throw new Error("TMDB catalogue request failed.");
+    async function fetchPage(requestedPage: number) {
+      url.searchParams.set("page", String(requestedPage));
+      const response = await fetch(url.toString(), {
+        headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+        next: { revalidate: 3600 },
+      });
+      if (!response.ok) throw new Error("TMDB catalogue request failed.");
+      const data: { results: TmdbResult[]; total_pages: number } = await response.json();
+      return data;
+    }
 
-    const data: { results: TmdbResult[]; total_pages: number } = await response.json();
+    // Movies and television can have different page counts. Check the cached
+    // first page so an exhausted category does not fail a combined search.
+    const firstPage = await fetchPage(1);
+    const totalPages = Math.min(firstPage.total_pages, 500);
+    if (page > totalPages) return { results: [], totalPages };
+    const data = page === 1 ? firstPage : await fetchPage(page);
     const results = data.results.map((title): CatalogueTitle => ({
       id: title.id,
       mediaType,
@@ -92,7 +101,7 @@ export async function GET(request: Request) {
       posterPath: title.poster_path ?? null,
       genreIds: title.genre_ids ?? [],
     })).filter(matchesGenre);
-    return { results, totalPages: Math.min(data.total_pages, 500) };
+    return { results, totalPages };
   }
 
   try {

@@ -3,8 +3,9 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { titleHref } from "@/app/utils/media";
 import { getImageUrl } from "@/app/utils/tmdb";
-import { titleHref, type CatalogueTitle, type CatalogueResponse, type CatalogueMedia } from "@/app/utils/catalogue";
+import { type CatalogueTitle, type CatalogueResponse, type CatalogueMedia } from "@/app/utils/catalogue";
 
 function DiscoverySection({ mediaType, heading }: { mediaType: CatalogueMedia; heading: string }) {
   const [titles, setTitles] = useState<CatalogueTitle[]>([]);
@@ -13,6 +14,7 @@ function DiscoverySection({ mediaType, heading }: { mediaType: CatalogueMedia; h
   const [isDemo, setIsDemo] = useState(false);
 
   useEffect(() => {
+    // Cancel outstanding catalogue requests when the section unmounts.
     const controller = new AbortController();
 
     async function loadTitles() {
@@ -50,7 +52,7 @@ function DiscoverySection({ mediaType, heading }: { mediaType: CatalogueMedia; h
         {titles.map((title) => {
           const poster = getImageUrl(title.posterPath, "w342");
           return (
-            <Link key={`${title.mediaType}-${title.id}`} href={titleHref(title)} className="group overflow-hidden rounded-xl border border-border bg-surface hover:border-primary focus-visible:outline-primary">
+            <Link key={`${title.mediaType}-${title.id}`} href={titleHref(title.id, title.mediaType)} className="group overflow-hidden rounded-xl border border-border bg-surface hover:border-primary focus-visible:outline-primary">
               <div className="relative aspect-[2/3] bg-surface-elevated">
                 {poster ? <Image src={poster} alt={`${title.title} poster`} fill sizes="(max-width: 640px) 45vw, (max-width: 1024px) 30vw, 180px" className="object-cover" /> : <span className="flex h-full items-center justify-center p-2 text-center text-sm text-text-muted">No poster available</span>}
               </div>
@@ -80,7 +82,6 @@ export default function Discovery() {
       </section>
       <DiscoverySection mediaType="movie" heading="Popular movies" />
       <DiscoverySection mediaType="tv" heading="Popular TV shows" />
-      <footer className="border-t border-border pt-5 text-xs text-text-muted">This product uses the <a href="https://www.themoviedb.org/" className="text-primary hover:underline">TMDB API</a> but is not endorsed or certified by TMDB.</footer>
     </main>
   );
 }

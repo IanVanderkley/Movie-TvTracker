@@ -1,4 +1,6 @@
-export type CatalogueMedia = "movie" | "tv";
+import type { MediaType } from "./media";
+
+export type CatalogueMedia = MediaType;
 export type SearchType = "all" | CatalogueMedia;
 
 export interface CatalogueTitle {
@@ -34,7 +36,3 @@ export const genres = [
   { key: "thriller", label: "Thriller (movies)", movie: [53], tv: [] },
   { key: "western", label: "Western", movie: [37], tv: [37] },
 ];
-
-export function titleHref(title: CatalogueTitle): string {
-  return `/${title.mediaType === "movie" ? "movies" : "tv"}/${title.id}`;
-}

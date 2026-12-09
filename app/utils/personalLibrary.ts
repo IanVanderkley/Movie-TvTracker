@@ -1,5 +1,6 @@
 import { createClient } from "@/app/utils/supabase/client";
-import type { MediaType } from "./watchlist";
+import type { MediaType } from "./media";
+import { registerTitle } from "./registerTitle";
 
 export type LibraryTable = "favourites" | "viewing_history";
 
@@ -21,12 +22,7 @@ export async function saveLibraryTitle(
     return;
   }
 
-  // Register the title before creating a reference in the personal library.
-  const { error: titleError } = await supabase.from("TMDBID").insert({
-    TMDBID: id,
-    media_type: mediaType,
-  });
-  if (titleError && titleError.code !== "23505") throw titleError;
+  await registerTitle(supabase, id, mediaType);
 
   const { error } = await supabase.from(table).insert({
     user_id: userId,

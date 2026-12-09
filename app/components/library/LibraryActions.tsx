@@ -48,6 +48,7 @@ function LibraryToggle({ id, mediaType, userId, table }: LibraryActionsProps & {
   const favourite = table === "favourites";
 
   useEffect(() => {
+    // Read the saved state for this account and title before allowing changes.
     const controller = new AbortController();
 
     async function loadStatus() {

@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -27,6 +26,7 @@ export default function MovieDetails({
   const [isDemo, setIsDemo] = useState(false);
 
   useEffect(() => {
+    // Cancel the detail request when leaving this title.
     const controller = new AbortController();
 
     async function fetchMovie() {
@@ -53,8 +53,10 @@ export default function MovieDetails({
           );
         }
 
-        setMovie(data.movie);
-        setIsDemo(data.isDemo);
+        if (!controller.signal.aborted) {
+          setMovie(data.movie);
+          setIsDemo(data.isDemo);
+        }
       } catch (error) {
         if (!controller.signal.aborted) {
           setError(
@@ -144,7 +146,6 @@ export default function MovieDetails({
           </Link>
 
           <div className="mt-10 flex flex-col items-center gap-8 md:flex-row md:items-start md:gap-12">
-            {/* Movie poster */}
             <div className="relative aspect-[2/3] w-56 shrink-0 overflow-hidden rounded-xl border border-border bg-surface shadow-xl md:w-72">
               {poster ? (
                 <Image
@@ -162,7 +163,6 @@ export default function MovieDetails({
               )}
             </div>
 
-            {/* Movie information */}
             <div className="w-full flex-1">
               <p className="text-sm font-semibold tracking-widest text-primary">
                 MOVIE
@@ -190,7 +190,11 @@ export default function MovieDetails({
                 <span>{movie.status}</span>
               </div>
 
-              {/* Genres */}
+              {movie.release_date && (
+                <p className="mt-3 text-sm text-text-secondary">
+                  Release date: <time dateTime={movie.release_date}>{movie.release_date}</time>
+                </p>
+              )}
               <div className="mt-4 flex flex-wrap gap-2">
                 {movie.genres.map((genre) => (
                   <span
@@ -208,13 +212,11 @@ export default function MovieDetails({
                 </p>
               )}
 
-              {/* Movie description */}
               <p className="mt-4 max-w-3xl leading-relaxed text-text-secondary">
                 {movie.overview ||
                   "No synopsis available."}
               </p>
 
-              {/* Rating */}
               <div className="mt-8 inline-flex items-center gap-4 rounded-xl border border-border bg-surface p-4">
                 <span className="text-3xl text-primary">
                   ★

@@ -20,6 +20,7 @@ export default function AddToWatchlistButton(props: WatchlistButtonProps) {
   if (loading) return <p role="status" className="text-sm text-text-muted">Checking watchlist...</p>;
   if (!user) return <Link href="/sign-in" className={buttonClass}>Sign in to save</Link>;
 
+  // Remount the saved state when the title or signed-in account changes.
   return <WatchlistToggle key={`${user.id}-${props.mediaType}-${props.id}`} {...props} userId={user.id} />;
 }
 

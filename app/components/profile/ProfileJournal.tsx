@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/app/utils/supabase/client";
+import { titleHref } from "@/app/utils/media";
+import { loadTitleDetails } from "@/app/utils/titleDetails";
 import PersonalLibrary, { LibraryStatistics } from "../library/PersonalLibrary";
 
 interface SavedReview {
@@ -20,24 +22,6 @@ interface TitledReview extends SavedReview {
 
 type JournalTab = "Overview" | "Favourites" | "Reviews" | "Activity";
 const tabs: JournalTab[] = ["Overview", "Favourites", "Reviews", "Activity"];
-
-function reviewHref(review: SavedReview) {
-  return `/${review.media_type === "movie" ? "movies" : "tv"}/${review.TMDBID}`;
-}
-
-async function getReviewTitle(review: SavedReview, signal: AbortSignal) {
-  const fallback = `${review.media_type === "movie" ? "Movie" : "TV show"} #${review.TMDBID}`;
-  const path = review.media_type === "movie" ? "movies" : "tv";
-  try {
-    const response = await fetch(`/api/${path}/${review.TMDBID}`, { signal });
-    if (!response.ok) return fallback;
-    const data = await response.json();
-    const title = review.media_type === "movie" ? data.movie?.title : data.show?.name;
-    return typeof title === "string" && title ? title : fallback;
-  } catch {
-    return fallback;
-  }
-}
 
 export default function ProfileJournal({ userId }: { userId: string }) {
   const [activeTab, setActiveTab] = useState<JournalTab>("Overview");
@@ -69,7 +53,7 @@ export default function ProfileJournal({ userId }: { userId: string }) {
         // Review records store title identifiers; the detail API provides display names.
         const titledReviews = await Promise.all((data as SavedReview[]).map(async (review) => ({
           ...review,
-          title: await getReviewTitle(review, controller.signal),
+          title: (await loadTitleDetails(review.TMDBID, review.media_type, controller.signal)).title,
         })));
         if (!controller.signal.aborted) {
           setReviews(titledReviews);
@@ -140,7 +124,7 @@ export default function ProfileJournal({ userId }: { userId: string }) {
           {visibleReviews.map((review) => (
             <article key={review.id} className="space-y-3 rounded-xl border border-border bg-surface p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <Link href={reviewHref(review)} className="font-semibold hover:text-primary">{review.title}</Link>
+                <Link href={titleHref(review.TMDBID, review.media_type)} className="font-semibold hover:text-primary">{review.title}</Link>
                 <span className="text-primary" aria-label={`${review.review_score} out of 5 stars`}>★ {review.review_score} / 5</span>
               </div>
               {review.review_text && <p className="whitespace-pre-wrap wrap-break-word text-sm text-text-secondary">{review.review_text}</p>}
