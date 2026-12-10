@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { Suspense } from "react";
 import "./globals.css";
 import CreditsFooter from "./components/CreditsFooter";
 import Navigation from "./components/Navigation";
@@ -29,7 +30,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col">
         <AuthProvider>
-          <Navigation />
+          {/* Allow the page to prerender while navigation resolves the current URL. */}
+          <Suspense
+            fallback={
+              <header className="min-h-16 border-b border-border bg-navigation" />
+            }
+          >
+            <Navigation />
+          </Suspense>
 
           {children}
 
