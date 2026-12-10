@@ -52,7 +52,7 @@ export async function GET(
 
   try {
     const response = await fetch(
-      `https://api.themoviedb.org/3/movie/${id}?append_to_response=credits`,
+      ["https://api.themoviedb.org/3/movie", id].join("/") + "?append_to_response=credits,videos",
       {
         headers: {
           Authorization: `Bearer ${token}`,
@@ -76,7 +76,19 @@ export async function GET(
       );
     }
 
-    const movie = await response.json();
+    const rawMovie = await response.json();
+    const videos: { key: string; site: string; type: string; official?: boolean }[] =
+      rawMovie.videos?.results ?? [];
+    const trailers = videos.filter(
+      (video) =>
+        video.site === "YouTube" &&
+        video.type === "Trailer" &&
+        /^[A-Za-z0-9_-]{11}$/.test(video.key)
+    );
+    const trailer_key =
+      (trailers.find((video) => video.official) || trailers[0])?.key ?? null;
+
+    const movie = { ...rawMovie, trailer_key };
 
     return NextResponse.json({
       movie,
