@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import SpotlightBanner from "./SpotlightBanner";
+import UpNextWidget from "./UpNextWidget";
 import { titleHref } from "@/app/utils/media";
 import { getImageUrl } from "@/app/utils/tmdb";
 import { type CatalogueTitle, type CatalogueResponse, type CatalogueMedia } from "@/app/utils/catalogue";
@@ -73,6 +74,7 @@ export default function Discovery() {
   return (
     <main className="mx-auto w-full max-w-7xl flex-1 space-y-10 px-4 py-8 sm:px-6">
       <SpotlightBanner />
+      <UpNextWidget />
       <DiscoverySection mediaType="movie" heading="Popular movies" />
       <DiscoverySection mediaType="tv" heading="Popular TV shows" />
     </main>

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "./auth/AuthContext";
 import { createClient } from "@/app/utils/supabase/client";
-import { addWatchlistEntry, removeWatchlistEntry, type MediaType } from "@/app/utils/watchlist";
+import { addWatchlistEntry, removeWatchlistEntry, subscribeToWatchlistChanges, type MediaType } from "@/app/utils/watchlist";
 
 interface WatchlistButtonProps {
   id: number;
@@ -61,6 +61,15 @@ function WatchlistToggle({ id, mediaType, userId }: WatchlistButtonProps & { use
     void checkWatchlist();
     return () => controller.abort();
   }, [id, mediaType, userId, reload]);
+
+  // Refresh this button if the same title is changed elsewhere on the page.
+  useEffect(() => subscribeToWatchlistChanges(userId, (change) => {
+    if (change.id !== id || change.mediaType !== mediaType) return;
+    setLoading(true);
+    setLoadFailed(false);
+    setError("");
+    setReload((previous) => previous + 1);
+  }), [id, mediaType, userId]);
 
   async function toggleWatchlist() {
     if (loading || busy) return;

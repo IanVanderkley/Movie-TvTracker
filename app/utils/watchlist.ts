@@ -11,6 +11,32 @@ export interface WatchlistEntry {
   list_placement: number;
 }
 
+interface WatchlistChange {
+  userId: string;
+  id: number;
+  mediaType: MediaType;
+}
+
+const watchlistChangeEvent = "qued:watchlist-change";
+
+// Notify other watchlist controls in the same browser after a successful save or removal.
+function notifyWatchlistChange(change: WatchlistChange) {
+  window.dispatchEvent(new CustomEvent(watchlistChangeEvent, { detail: change }));
+}
+
+export function subscribeToWatchlistChanges(
+  userId: string,
+  onChange: (change: WatchlistChange) => void
+) {
+  function handleChange(event: Event) {
+    const change = (event as CustomEvent<WatchlistChange>).detail;
+    if (change?.userId === userId) onChange(change);
+  }
+
+  window.addEventListener(watchlistChangeEvent, handleChange);
+  return () => window.removeEventListener(watchlistChangeEvent, handleChange);
+}
+
 export async function addWatchlistEntry(userId: string, id: number, mediaType: MediaType) {
   const supabase = createClient();
 
@@ -36,6 +62,7 @@ export async function addWatchlistEntry(userId: string, id: number, mediaType: M
 
   // The composite primary key prevents duplicate titles in the same account.
   if (error && error.code !== "23505") throw error;
+  notifyWatchlistChange({ userId, id, mediaType });
 }
 
 export async function removeWatchlistEntry(userId: string, id: number, mediaType: MediaType) {
@@ -47,4 +74,5 @@ export async function removeWatchlistEntry(userId: string, id: number, mediaType
     .eq("media_type", mediaType);
 
   if (error) throw error;
+  notifyWatchlistChange({ userId, id, mediaType });
 }
