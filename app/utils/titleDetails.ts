@@ -5,6 +5,7 @@ export async function loadTitleDetails(id: number, mediaType: MediaType, signal:
   const fallback = {
     title: `${mediaType === "movie" ? "Movie" : "TV show"} #${id}`,
     poster: null,
+    genreIds: [] as number[],
   };
 
   // Saved records remain accessible even when the external catalogue is unavailable.
@@ -17,6 +18,11 @@ export async function loadTitleDetails(id: number, mediaType: MediaType, signal:
     return {
       title: typeof title === "string" && title ? title : fallback.title,
       poster: typeof details?.poster_path === "string" ? getImageUrl(details.poster_path, "w185") : null,
+      genreIds: Array.isArray(details?.genres)
+        ? details.genres.flatMap((genre: { id?: number } | null) =>
+            typeof genre?.id === "number" && Number.isInteger(genre.id) ? [genre.id] : []
+          ) as number[]
+        : [],
     };
   } catch {
     return fallback;
