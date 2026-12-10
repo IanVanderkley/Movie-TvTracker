@@ -192,6 +192,28 @@ export default function Navigation() {
           })}
         </div>
 
+        <form
+          action="/search"
+          method="get"
+          role="search"
+          aria-label="Quick title search"
+          className="order-last flex w-full min-w-0 items-center gap-2 rounded-lg border border-border bg-surface px-3 py-1.5 focus-within:border-primary xl:order-none xl:w-64"
+        >
+          <label htmlFor="navigation-search" className="sr-only">Search movies and TV shows</label>
+          <input
+            id="navigation-search"
+            name="q"
+            type="search"
+            maxLength={200}
+            required
+            placeholder="Search titles..."
+            className="min-w-0 flex-1 bg-transparent text-sm text-foreground placeholder:text-text-muted focus:outline-none"
+          />
+          <button type="submit" className="rounded-md bg-surface-elevated px-3 py-1.5 text-xs font-semibold text-text-secondary hover:bg-primary hover:text-primary-foreground">
+            Search
+          </button>
+        </form>
+
         {!hydrated || loading ? (
           <span role="status" className="text-xs text-text-muted">
             Checking session...

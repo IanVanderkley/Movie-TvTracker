@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { useSearchParams } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import AddToWatchlistButton from "./AddToWatchlistButton";
@@ -8,114 +9,171 @@ import { titleHref } from "@/app/utils/media";
 import { getImageUrl } from "@/app/utils/tmdb";
 import { genres, type CatalogueTitle, type CatalogueResponse, type SearchType } from "@/app/utils/catalogue";
 
+interface SearchFilters {
+  title: string;
+  type: SearchType;
+  genre: string;
+}
+
+interface SearchRequest {
+  filters: SearchFilters;
+  page: number;
+}
+
+const mediaOptions: { value: SearchType; label: string }[] = [
+  { value: "all", label: "All titles" },
+  { value: "movie", label: "Movies" },
+  { value: "tv", label: "TV shows" },
+];
+
 export default function MovieSearch() {
+  const searchParams = useSearchParams();
+  const initialQuery = (searchParams.get("q") ?? "").trim().slice(0, 200);
+
+  // Reset the form when navigation supplies a different search title.
+  return <SearchForm key={initialQuery} initialQuery={initialQuery} />;
+}
+
+function SearchForm({ initialQuery }: { initialQuery: string }) {
   const [results, setResults] = useState<CatalogueTitle[]>([]);
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialQuery);
   const [mediaType, setMediaType] = useState<SearchType>("all");
   const [genre, setGenre] = useState("");
-  const [page, setPage] = useState(1);
+  const [request, setRequest] = useState<SearchRequest | null>(() => initialQuery
+    ? { filters: { title: initialQuery, type: "all", genre: "" }, page: 1 }
+    : null);
   const [totalPages, setTotalPages] = useState(1);
-  const [submitted, setSubmitted] = useState({ title: "", type: "all", genre: "" });
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(Boolean(initialQuery));
   const [error, setError] = useState("");
   const [searched, setSearched] = useState(false);
   const [isDemo, setIsDemo] = useState(false);
+  const page = request?.page ?? 1;
 
-  async function searchHandler(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const filters = { title: query.trim(), type: mediaType, genre };
-    setSubmitted(filters);
-    await loadResults(filters, 1);
-  }
+  useEffect(() => {
+    if (!request) return;
+    const controller = new AbortController();
 
-  // Reuse the submitted filters when paging, even if the form has been edited.
-  async function loadResults(filters: typeof submitted, nextPage: number) {
+    // A new search cancels older requests so stale results cannot replace it.
+    async function loadResults(search: SearchRequest) {
+      try {
+        const params = new URLSearchParams({ ...search.filters, page: String(search.page) });
+        const response = await fetch(`/api/search?${params}`, { signal: controller.signal });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Unable to search for titles.");
+        const catalogue: CatalogueResponse = data;
+
+        if (!controller.signal.aborted) {
+          setResults(catalogue.results);
+          setIsDemo(catalogue.isDemo);
+          setTotalPages(catalogue.totalPages);
+          setSearched(true);
+        }
+      } catch (failure) {
+        if (!controller.signal.aborted) setError(failure instanceof Error ? failure.message : "Unable to search for titles.");
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    }
+
+    void loadResults(request);
+    return () => controller.abort();
+  }, [request]);
+
+  function startSearch(filters: SearchFilters, nextPage: number) {
     setLoading(true);
     setError("");
     setSearched(false);
     setResults([]);
-    setPage(nextPage);
+    setRequest({ filters, page: nextPage });
+  }
 
-    try {
-      const params = new URLSearchParams({ ...filters, page: String(nextPage) });
-      const response = await fetch(`/api/search?${params}`);
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Unable to search for titles.");
-      const catalogue: CatalogueResponse = data;
-      setResults(catalogue.results);
-      setIsDemo(catalogue.isDemo);
-      setTotalPages(catalogue.totalPages);
-      setSearched(true);
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "Unable to search for titles.");
-    } finally {
-      setLoading(false);
-    }
+  function searchHandler(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    startSearch({ title: query.trim(), type: mediaType, genre }, 1);
+  }
+
+  // Pagination uses the submitted filters rather than unsaved form edits.
+  function changePage(nextPage: number) {
+    if (request) startSearch(request.filters, nextPage);
   }
 
   return (
     <main className="min-h-screen bg-background px-4 py-10 text-foreground sm:px-6">
       <div className="mx-auto max-w-6xl space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <h1 className="text-3xl font-bold">Search movies and TV shows</h1>
-          <div className="flex gap-4 text-sm text-primary">
-            <Link href="/account/watchlist" className="hover:underline">My watchlist</Link>
-            <Link href="/account" className="hover:underline">My profile</Link>
+        <header className="space-y-2">
+          <p className="text-xs font-semibold uppercase tracking-widest text-primary">Discover your next favourite</p>
+          <h1 className="text-3xl font-bold sm:text-4xl">Search movies and TV shows</h1>
+          <p className="text-sm text-text-muted">Find titles by name, filter by genre and save something for later.</p>
+        </header>
+        <form onSubmit={searchHandler} className="space-y-4 rounded-2xl border border-border bg-surface p-4 sm:p-6">
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="min-w-0 flex-1 basis-48">
+              <label htmlFor="search-title" className="mb-2 block text-sm font-medium">Title</label>
+              <input
+                id="search-title"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                maxLength={200}
+                placeholder="Search by title"
+                disabled={loading}
+                className="w-full rounded-lg border border-border bg-background px-4 py-3 focus:border-primary focus:outline-none"
+              />
+            </div>
+            <button type="submit" disabled={loading} className="rounded-lg bg-primary px-6 py-3 font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-50">
+              {loading ? "Searching..." : "Search"}
+            </button>
           </div>
-        </div>
-        <form onSubmit={searchHandler} className="flex flex-wrap items-end gap-3 rounded-xl border border-border bg-surface p-4">
-          <div className="min-w-0 flex-1 basis-56">
-            <label htmlFor="search-title" className="mb-2 block text-sm font-medium">Title</label>
-            <input
-              id="search-title"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              maxLength={200}
-              placeholder="Search by title"
-              disabled={loading}
-              className="w-full rounded-lg border border-border bg-background px-4 py-3 focus:border-primary focus:outline-none"
-            />
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <fieldset className="min-w-0 space-y-2" disabled={loading}>
+              <legend className="text-sm font-medium">Media type</legend>
+              <div className="flex flex-wrap gap-2">
+                {mediaOptions.map((option) => (
+                  <label key={option.value} className={`cursor-pointer rounded-full border px-4 py-2 text-sm font-medium transition focus-within:outline-2 focus-within:outline-primary ${mediaType === option.value ? "border-primary bg-primary/10 text-primary" : "border-border bg-background text-text-secondary hover:border-primary"}`}>
+                    <input type="radio" name="media-type" value={option.value} checked={mediaType === option.value} onChange={() => setMediaType(option.value)} className="sr-only" />
+                    {option.label}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <div className="min-w-0 max-w-full">
+              <label htmlFor="search-genre" className="mb-2 block text-sm font-medium">Genre</label>
+              <select id="search-genre" value={genre} disabled={loading} onChange={(event) => setGenre(event.target.value)} className="max-w-full rounded-lg border border-border bg-background px-4 py-2.5">
+                <option value="">All genres</option>
+                {genres.map((item) => <option key={item.key} value={item.key}>{item.label}</option>)}
+              </select>
+            </div>
           </div>
-          <div>
-            <label htmlFor="search-type" className="mb-2 block text-sm font-medium">Media type</label>
-            <select id="search-type" value={mediaType} disabled={loading} onChange={(event) => setMediaType(event.target.value as SearchType)} className="rounded-lg border border-border bg-background px-4 py-3">
-              <option value="all">All titles</option>
-              <option value="movie">Movies</option>
-              <option value="tv">TV shows</option>
-            </select>
-          </div>
-          <div>
-            <label htmlFor="search-genre" className="mb-2 block text-sm font-medium">Genre</label>
-            <select id="search-genre" value={genre} disabled={loading} onChange={(event) => setGenre(event.target.value)} className="max-w-full rounded-lg border border-border bg-background px-4 py-3">
-              <option value="">All genres</option>
-              {genres.map((item) => <option key={item.key} value={item.key}>{item.label}</option>)}
-            </select>
-          </div>
-          <button type="submit" disabled={loading} className="rounded-lg bg-primary px-5 py-3 font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-50">
-            {loading ? "Searching..." : "Search"}
-          </button>
         </form>
+        {loading && <p role="status" className="text-sm text-text-muted">Loading titles...</p>}
+        {!loading && !searched && !error && <p className="text-sm text-text-muted">Enter a title or choose filters to browse the catalogue.</p>}
         {error && <p role="alert" className="rounded-lg border border-error/40 bg-error/10 p-4 text-error">{error}</p>}
         {isDemo && searched && <p className="text-sm text-primary">Sample catalogue — only local development titles are available.</p>}
         {searched && results.length === 0 && (
           <p role="status" className="text-text-muted">{page < totalPages ? "No matching titles on this page. Try the next page." : "No matching titles found."}</p>
         )}
-        <ul className="grid gap-4 lg:grid-cols-2">
+        {searched && results.length > 0 && <p role="status" className="text-sm text-text-muted">{results.length} {results.length === 1 ? "title" : "titles"} on this page</p>}
+        <ul className="space-y-4">
           {results.map((title) => {
             const href = titleHref(title.id, title.mediaType);
             const poster = getImageUrl(title.posterPath, "w185");
+            const titleGenres = genres.filter((item) => item[title.mediaType].some((id) => title.genreIds.includes(id)));
             return (
-              <li key={`${title.mediaType}-${title.id}`} className="flex gap-4 rounded-xl border border-border bg-surface p-4">
-                <Link href={href} className="relative aspect-[2/3] w-24 shrink-0 overflow-hidden rounded-lg bg-surface-elevated sm:w-28" aria-label={`View ${title.title}`}>
+              <li key={`${title.mediaType}-${title.id}`} className="flex items-start gap-4 rounded-xl border border-border bg-surface p-4 transition hover:border-border-strong sm:gap-6 sm:p-5">
+                <Link href={href} className="relative aspect-[2/3] w-20 shrink-0 overflow-hidden rounded-lg bg-surface-elevated sm:w-28" aria-label={`View ${title.title}`}>
                   {poster ? <Image src={poster} alt={`${title.title} poster`} fill sizes="112px" className="object-cover" /> : <span className="flex h-full items-center justify-center p-2 text-center text-xs text-text-muted">No poster available</span>}
                 </Link>
                 <div className="min-w-0 flex-1 space-y-3">
                   <p className="text-xs font-semibold uppercase tracking-wider text-primary">{title.mediaType === "movie" ? "Movie" : "TV show"}{title.releaseDate && ` · ${title.releaseDate.slice(0, 4)}`}</p>
                   <Link href={href} className="block text-lg font-semibold hover:text-primary">{title.title}</Link>
+                  {titleGenres.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {titleGenres.map((item) => <span key={item.key} className="rounded-md bg-surface-elevated px-2 py-1 text-xs text-text-muted">{item.label}</span>)}
+                    </div>
+                  )}
                   <p className="line-clamp-3 text-sm text-text-secondary">{title.overview || "No synopsis available."}</p>
                   <div className="flex flex-wrap items-center gap-3">
                     <Link href={href} className="text-sm font-semibold text-primary hover:underline">View details</Link>
-                    <AddToWatchlistButton id={title.id} mediaType={title.mediaType} />
+                    <AddToWatchlistButton id={title.id} mediaType={title.mediaType} variant="compact" />
                   </div>
                 </div>
               </li>
@@ -124,9 +182,9 @@ export default function MovieSearch() {
         </ul>
         {searched && totalPages > 1 && (
           <div className="flex flex-wrap items-center justify-center gap-4">
-            <button type="button" disabled={loading || page <= 1} onClick={() => loadResults(submitted, page - 1)} className="rounded-lg border border-border px-4 py-2 disabled:opacity-40">Previous</button>
+            <button type="button" disabled={loading || page <= 1} onClick={() => changePage(page - 1)} className="rounded-lg border border-border px-4 py-2 disabled:opacity-40">Previous</button>
             <span className="text-sm text-text-muted">Page {page} of {totalPages}</span>
-            <button type="button" disabled={loading || page >= totalPages} onClick={() => loadResults(submitted, page + 1)} className="rounded-lg border border-border px-4 py-2 disabled:opacity-40">Next</button>
+            <button type="button" disabled={loading || page >= totalPages} onClick={() => changePage(page + 1)} className="rounded-lg border border-border px-4 py-2 disabled:opacity-40">Next</button>
           </div>
         )}
       </div>

@@ -9,22 +9,30 @@ import { addWatchlistEntry, removeWatchlistEntry, subscribeToWatchlistChanges, t
 interface WatchlistButtonProps {
   id: number;
   mediaType: MediaType;
+  variant?: "default" | "compact";
 }
 
-const buttonClass = "rounded-lg border border-primary px-5 py-3 font-semibold text-primary hover:bg-primary/10 disabled:cursor-not-allowed disabled:opacity-50";
+function watchlistButtonClass(variant: WatchlistButtonProps["variant"], saved = false) {
+  const size = variant === "compact" ? "px-3 py-2 text-xs" : "px-5 py-3 text-sm";
+  const appearance = saved
+    ? "border-primary/50 bg-primary/10 text-primary hover:bg-primary/20"
+    : "border-primary text-primary hover:bg-primary/10";
+
+  return `inline-flex items-center justify-center gap-2 rounded-lg border font-semibold transition focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 ${size} ${appearance}`;
+}
 
 export default function AddToWatchlistButton(props: WatchlistButtonProps) {
   const { user, loading, configured } = useAuth();
 
   if (!configured) return <p className="text-sm text-text-muted">Watchlist unavailable.</p>;
   if (loading) return <p role="status" className="text-sm text-text-muted">Checking watchlist...</p>;
-  if (!user) return <Link href="/sign-in" className={buttonClass}>Sign in to save</Link>;
+  if (!user) return <Link href="/sign-in" className={watchlistButtonClass(props.variant)}>Sign in to save</Link>;
 
   // Remount the saved state when the title or signed-in account changes.
   return <WatchlistToggle key={`${user.id}-${props.mediaType}-${props.id}`} {...props} userId={user.id} />;
 }
 
-function WatchlistToggle({ id, mediaType, userId }: WatchlistButtonProps & { userId: string }) {
+function WatchlistToggle({ id, mediaType, userId, variant }: WatchlistButtonProps & { userId: string }) {
   const [saved, setSaved] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -100,7 +108,7 @@ function WatchlistToggle({ id, mediaType, userId }: WatchlistButtonProps & { use
 
   return (
     <div className="space-y-2">
-      <button type="button" disabled={loading || busy} onClick={toggleWatchlist} className={buttonClass}>
+      <button type="button" disabled={loading || busy} onClick={toggleWatchlist} aria-pressed={loading || loadFailed ? undefined : saved} className={watchlistButtonClass(variant, saved)}>
         {loading || busy ? "Please wait..." : loadFailed ? "Retry watchlist" : saved ? "Remove from watchlist" : "Add to watchlist"}
       </button>
       {error && <p role="alert" className="text-sm text-error">{error}</p>}
