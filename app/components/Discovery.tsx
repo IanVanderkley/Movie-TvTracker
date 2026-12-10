@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import SpotlightBanner from "./SpotlightBanner";
 import { titleHref } from "@/app/utils/media";
 import { getImageUrl } from "@/app/utils/tmdb";
 import { type CatalogueTitle, type CatalogueResponse, type CatalogueMedia } from "@/app/utils/catalogue";
@@ -70,16 +71,8 @@ function DiscoverySection({ mediaType, heading }: { mediaType: CatalogueMedia; h
 
 export default function Discovery() {
   return (
-    <main className="mx-auto w-full max-w-6xl flex-1 space-y-10 px-4 py-8 sm:px-6">
-      <section className="rounded-2xl border border-border bg-gradient-to-br from-surface-elevated to-navigation p-7 sm:p-12">
-        <p className="mb-3 text-sm font-semibold uppercase tracking-widest text-primary">Your next favourite starts here</p>
-        <h1 className="max-w-2xl text-4xl font-bold sm:text-5xl">Find your next movie or TV show.</h1>
-        <p className="mt-4 max-w-xl text-text-secondary">Discover titles, build a watchlist, share your ratings and keep track of what you have watched.</p>
-        <div className="mt-6 flex flex-wrap gap-3">
-          <Link href="/search" className="rounded-lg bg-primary px-5 py-3 font-semibold text-primary-foreground hover:bg-primary-hover">Explore catalogue</Link>
-          <Link href="/account/watchlist" className="rounded-lg border border-border-strong px-5 py-3 font-semibold hover:border-primary">My watchlist</Link>
-        </div>
-      </section>
+    <main className="mx-auto w-full max-w-7xl flex-1 space-y-10 px-4 py-8 sm:px-6">
+      <SpotlightBanner />
       <DiscoverySection mediaType="movie" heading="Popular movies" />
       <DiscoverySection mediaType="tv" heading="Popular TV shows" />
     </main>

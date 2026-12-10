@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/app/utils/supabase/client";
@@ -12,6 +12,19 @@ const navItems = [
   { label: "Watchlists", href: "/account/watchlist" },
   { label: "Profile", href: "/account" },
 ];
+
+// Keep the server and initial browser render consistent while React hydrates.
+function subscribeToHydration() {
+  return () => {};
+}
+
+function getClientSnapshot() {
+  return true;
+}
+
+function getServerSnapshot() {
+  return false;
+}
 
 function AccountControls({ userId, fallbackName, pathname }: {
   userId: string;
@@ -39,7 +52,9 @@ function AccountControls({ userId, fallbackName, pathname }: {
           setAccountName(!error && data?.display_name ? data.display_name : null);
         }
       } catch {
-        if (!controller.signal.aborted) setAccountName(null);
+        if (!controller.signal.aborted) {
+          setAccountName(null);
+        }
       }
     }
 
@@ -50,12 +65,17 @@ function AccountControls({ userId, fallbackName, pathname }: {
 
   async function handleSignOut() {
     if (busy) return;
+
     setBusy(true);
     setError("");
 
     try {
-      const { error } = await createClient().auth.signOut({ scope: "local" });
+      const { error } = await createClient().auth.signOut({
+        scope: "local",
+      });
+
       if (error) throw error;
+
       // AuthContext receives the sign-out event and clears account-specific content.
       router.push("/");
     } catch {
@@ -66,8 +86,13 @@ function AccountControls({ userId, fallbackName, pathname }: {
   }
 
   const displayName = accountName || fallbackName;
-  const initials = displayName.trim().split(/\s+/).slice(0, 2)
-    .map((part) => part.charAt(0).toUpperCase()).join("") || "U";
+
+  const initials = displayName
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join("") || "U";
 
   return (
     <div className="space-y-1">
@@ -77,13 +102,18 @@ function AccountControls({ userId, fallbackName, pathname }: {
           aria-label="Open your profile"
           className="flex max-w-full items-center gap-2 rounded-full border border-border bg-surface py-1 pl-1.5 pr-3 transition hover:border-border-strong"
         >
-          <span aria-hidden="true" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
+          <span
+            aria-hidden="true"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground"
+          >
             {initials}
           </span>
+
           <span className="max-w-36 truncate text-xs font-medium text-foreground">
             {displayName}
           </span>
         </Link>
+
         <button
           type="button"
           disabled={busy}
@@ -93,7 +123,12 @@ function AccountControls({ userId, fallbackName, pathname }: {
           {busy ? "Signing out..." : "Sign out"}
         </button>
       </div>
-      {error && <p role="alert" className="text-xs text-error">{error}</p>}
+
+      {error && (
+        <p role="alert" className="text-xs text-error">
+          {error}
+        </p>
+      )}
     </div>
   );
 }
@@ -102,14 +137,27 @@ export default function Navigation() {
   const pathname = usePathname();
   const { user, loading, configured } = useAuth();
 
+  // Wait for hydration before displaying the browser's authentication state.
+  const hydrated = useSyncExternalStore(
+    subscribeToHydration,
+    getClientSnapshot,
+    getServerSnapshot
+  );
+
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-navigation/90 backdrop-blur-md">
       <nav
         aria-label="Main navigation"
         className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-3.5 sm:px-6"
       >
-        <Link href="/" className="flex items-center gap-2 text-lg font-bold tracking-tight text-foreground">
-          <span aria-hidden="true" className="flex h-6 w-6 items-center justify-center rounded bg-primary text-xs font-black text-primary-foreground">
+        <Link
+          href="/"
+          className="flex items-center gap-2 text-lg font-bold tracking-tight text-foreground"
+        >
+          <span
+            aria-hidden="true"
+            className="flex h-6 w-6 items-center justify-center rounded bg-primary text-xs font-black text-primary-foreground"
+          >
             ▶
           </span>
           Qued
@@ -117,16 +165,26 @@ export default function Navigation() {
 
         <div className="order-last flex w-full flex-wrap items-center gap-2 text-sm lg:order-none lg:w-auto lg:flex-1">
           {navItems.map((item) => {
-            const active = pathname === item.href ||
-              (item.href === "/search" && (pathname.startsWith("/movies/") || pathname.startsWith("/tv/"))) ||
-              (item.href === "/account" && pathname === "/account/reviews");
+            const active =
+              pathname === item.href ||
+              (item.href === "/search" &&
+                (pathname.startsWith("/movies/") ||
+                  pathname.startsWith("/tv/"))) ||
+              (item.href === "/account" &&
+                pathname === "/account/reviews");
 
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                aria-current={pathname === item.href ? "page" : undefined}
-                className={`rounded-full px-3.5 py-1.5 font-medium transition ${active ? "bg-surface-elevated text-foreground" : "text-text-muted hover:text-foreground"}`}
+                aria-current={
+                  pathname === item.href ? "page" : undefined
+                }
+                className={`rounded-full px-3.5 py-1.5 font-medium transition ${
+                  active
+                    ? "bg-surface-elevated text-foreground"
+                    : "text-text-muted hover:text-foreground"
+                }`}
               >
                 {item.label}
               </Link>
@@ -134,10 +192,12 @@ export default function Navigation() {
           })}
         </div>
 
-        {loading ? (
-          <span role="status" className="text-xs text-text-muted">Checking session...</span>
+        {!hydrated || loading ? (
+          <span role="status" className="text-xs text-text-muted">
+            Checking session...
+          </span>
         ) : configured && user ? (
-          // Remount account controls when the user changes so names cannot carry across sessions.
+          // Reset account controls when the signed-in user changes.
           <AccountControls
             key={user.id}
             userId={user.id}
@@ -145,7 +205,10 @@ export default function Navigation() {
             pathname={pathname}
           />
         ) : (
-          <Link href="/sign-in" className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">
+          <Link
+            href="/sign-in"
+            className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary-hover"
+          >
             Sign in
           </Link>
         )}
