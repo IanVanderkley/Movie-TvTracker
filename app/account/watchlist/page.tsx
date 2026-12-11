@@ -108,6 +108,7 @@ function SavedWatchlist({ userId }: { userId: string }) {
     return () => controller.abort();
   }, [userId, reload]);
 
+  const availableGenres = genres.filter((item) => filters.mediaType === "all" || item[filters.mediaType].length > 0);
   const filtered = useMemo(() => selectWatchlist(entries, filters, genres), [entries, filters]);
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   // Clamp after a removal so the last item on the last page cannot leave a blank page.
@@ -117,6 +118,17 @@ function SavedWatchlist({ userId }: { userId: string }) {
 
   function changeFilter<K extends keyof WatchlistFilters>(key: K, value: WatchlistFilters[K]) {
     setFilters((previous) => ({ ...previous, [key]: value }));
+    setPage(0);
+  }
+
+  function changeMediaType(mediaType: WatchlistFilters["mediaType"]) {
+    setFilters((previous) => ({
+      ...previous,
+      mediaType,
+      genre: mediaType === "all" || genres.some((item) => item.key === previous.genre && item[mediaType].length > 0)
+        ? previous.genre
+        : "",
+    }));
     setPage(0);
   }
 
@@ -181,7 +193,7 @@ function SavedWatchlist({ userId }: { userId: string }) {
         </div>
         <div className="min-w-0">
           <label htmlFor="watchlist-media" className="mb-2 block text-sm font-medium">Media type</label>
-          <select id="watchlist-media" value={filters.mediaType} onChange={(event) => changeFilter("mediaType", event.target.value as WatchlistFilters["mediaType"])} className="filter-select">
+          <select id="watchlist-media" value={filters.mediaType} onChange={(event) => changeMediaType(event.target.value as WatchlistFilters["mediaType"])} className="filter-select">
             <option value="all">Movies and TV shows</option><option value="movie">Movies</option><option value="tv">TV shows</option>
           </select>
         </div>
@@ -189,7 +201,7 @@ function SavedWatchlist({ userId }: { userId: string }) {
           <label htmlFor="watchlist-genre" className="mb-2 block text-sm font-medium">Genre</label>
           <select id="watchlist-genre" value={filters.genre} onChange={(event) => changeFilter("genre", event.target.value)} className="filter-select">
             <option value="">All genres</option>
-            {genres.map((genre) => <option key={genre.key} value={genre.key}>{genre.label}</option>)}
+            {availableGenres.map((genre) => <option key={genre.key} value={genre.key}>{genre.label}</option>)}
           </select>
         </div>
         <div className="min-w-0">
