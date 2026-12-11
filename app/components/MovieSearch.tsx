@@ -13,6 +13,7 @@ interface SearchFilters {
   title: string;
   type: SearchType;
   genre: string;
+  sort: "popularity" | "top_rated";
 }
 
 interface SearchRequest {
@@ -30,20 +31,30 @@ export default function MovieSearch() {
   const searchParams = useSearchParams();
   const initialQuery = (searchParams.get("q") ?? "").trim().slice(0, 200);
 
-  // Reset the form when navigation supplies a different search title.
-  return <SearchForm key={initialQuery} initialQuery={initialQuery} />;
+  const type = searchParams.get("type");
+  const initialType: SearchType = type === "movie" || type === "tv" ? type : "all";
+  const initialSort = searchParams.get("sort") === "top_rated" ? "top_rated" : "popularity";
+
+  // Reset the form when navigation supplies a different title or discovery category.
+  return <SearchForm key={JSON.stringify([initialQuery, initialType, initialSort])} initialQuery={initialQuery} initialType={initialType} initialSort={initialSort} />;
 }
 
-function SearchForm({ initialQuery }: { initialQuery: string }) {
+function SearchForm({ initialQuery, initialType, initialSort }: {
+  initialQuery: string;
+  initialType: SearchType;
+  initialSort: SearchFilters["sort"];
+}) {
   const [results, setResults] = useState<CatalogueTitle[]>([]);
   const [query, setQuery] = useState(initialQuery);
-  const [mediaType, setMediaType] = useState<SearchType>("all");
+  const [mediaType, setMediaType] = useState<SearchType>(initialType);
+  const [sort, setSort] = useState<SearchFilters["sort"]>(initialSort);
   const [genre, setGenre] = useState("");
-  const [request, setRequest] = useState<SearchRequest | null>(() => initialQuery
-    ? { filters: { title: initialQuery, type: "all", genre: "" }, page: 1 }
+  const shouldBrowse = Boolean(initialQuery) || initialType !== "all" || initialSort !== "popularity";
+  const [request, setRequest] = useState<SearchRequest | null>(() => shouldBrowse
+    ? { filters: { title: initialQuery, type: initialType, genre: "", sort: initialQuery ? "popularity" : initialSort }, page: 1 }
     : null);
   const [totalPages, setTotalPages] = useState(1);
-  const [loading, setLoading] = useState(Boolean(initialQuery));
+  const [loading, setLoading] = useState(shouldBrowse);
   const [error, setError] = useState("");
   const [searched, setSearched] = useState(false);
   const [isDemo, setIsDemo] = useState(false);
@@ -89,7 +100,8 @@ function SearchForm({ initialQuery }: { initialQuery: string }) {
 
   function searchHandler(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    startSearch({ title: query.trim(), type: mediaType, genre }, 1);
+    const title = query.trim();
+    startSearch({ title, type: mediaType, genre, sort: title ? "popularity" : sort }, 1);
   }
 
   // Pagination uses the submitted filters rather than unsaved form edits.
@@ -137,6 +149,13 @@ function SearchForm({ initialQuery }: { initialQuery: string }) {
                 ))}
               </div>
             </fieldset>
+            <div className="w-full min-w-0 sm:w-48">
+              <label htmlFor="search-sort" className="mb-2 block text-sm font-medium">Browse order</label>
+              <select id="search-sort" value={sort} disabled={loading || Boolean(query.trim())} onChange={(event) => setSort(event.target.value === "top_rated" ? "top_rated" : "popularity")} className="filter-select">
+                <option value="popularity">Popular</option>
+                <option value="top_rated">Top rated</option>
+              </select>
+            </div>
             <div className="w-full min-w-0 sm:w-64">
               <label htmlFor="search-genre" className="mb-2 block text-sm font-medium">Genre</label>
               <select id="search-genre" value={genre} disabled={loading} onChange={(event) => setGenre(event.target.value)} className="filter-select">
