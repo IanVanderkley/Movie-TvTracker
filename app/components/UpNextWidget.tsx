@@ -134,7 +134,7 @@ function SavedQueue({ userId }: { userId: string }) {
               <Link
                 href={titleHref(entry.TMDBID, entry.media_type)}
                 aria-label={`View ${entry.title}`}
-                className="relative aspect-[2/3] w-20 shrink-0 self-start overflow-hidden rounded-lg bg-surface-elevated hover:ring-1 hover:ring-primary"
+                className="relative aspect-2/3 w-20 shrink-0 self-start overflow-hidden rounded-lg bg-surface-elevated hover:ring-1 hover:ring-primary"
               >
                 {entry.poster ? (
                   <Image src={entry.poster} alt={`${entry.title} poster`} fill sizes="80px" className="object-cover" />

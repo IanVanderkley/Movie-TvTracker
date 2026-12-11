@@ -12,18 +12,21 @@ interface TmdbResult {
   first_air_date?: string;
   poster_path?: string | null;
   genre_ids?: number[];
+  vote_average?: number;
+  vote_count?: number;
 }
 
 export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
   const query = params.get("title")?.trim() ?? "";
   const type = params.get("type") ?? "all";
+  const sort = params.get("sort") ?? "popularity";
   const genreKey = params.get("genre") ?? "";
   const genre = genres.find((item) => item.key === genreKey);
   const page = Number(params.get("page") ?? "1");
 
-  if (!["all", "movie", "tv"].includes(type) || query.length > 200 ||
-      (genreKey && !genre) || !Number.isInteger(page) || page < 1 || page > 500) {
+  if (!["all", "movie", "tv"].includes(type) || !["popularity", "top_rated"].includes(sort) ||
+      query.length > 200 || (genreKey && !genre) || !Number.isInteger(page) || page < 1 || page > 500) {
     return NextResponse.json({ error: "Invalid search parameters." }, { status: 400 });
   }
 
@@ -42,17 +45,24 @@ export async function GET(request: Request) {
         id: movie.id, mediaType: "movie", title: movie.title,
         overview: movie.overview, releaseDate: movie.release_date,
         posterPath: movie.poster_path, genreIds: movie.genres.map((item) => item.id),
+        rating: movie.vote_count && typeof movie.vote_average === "number" ? movie.vote_average : null,
       })),
       ...mockTvShows.map((show): CatalogueTitle => ({
         id: show.id, mediaType: "tv", title: show.name,
         overview: show.overview, releaseDate: show.first_air_date,
         posterPath: show.poster_path, genreIds: show.genres.map((item) => item.id),
+        rating: show.vote_count && typeof show.vote_average === "number" ? show.vote_average : null,
       })),
     ];
-    const results = page === 1 ? titles.filter((title) =>
+    let results = page === 1 ? titles.filter((title) =>
       mediaTypes.includes(title.mediaType) && matchesGenre(title) &&
       title.title.toLowerCase().includes(query.toLowerCase())
     ) : [];
+
+    if (sort === "top_rated") {
+      results = [...results].sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0));
+    }
+
     return NextResponse.json({ results, isDemo, page, totalPages: 1 });
   }
 
@@ -64,14 +74,13 @@ export async function GET(request: Request) {
   async function searchTitles(mediaType: CatalogueMedia) {
     if (genre && !genre[mediaType].length) return { results: [], totalPages: 0 };
 
-    // Text search does not accept genre filters; discovery does. Filter text
-    // results within each upstream page and preserve access to subsequent pages.
     const url = new URL(`https://api.themoviedb.org/3/${query ? "search" : "discover"}/${mediaType}`);
     url.searchParams.set("include_adult", "false");
     if (query) {
       url.searchParams.set("query", query);
     } else {
-      url.searchParams.set("sort_by", "popularity.desc");
+      url.searchParams.set("sort_by", sort === "top_rated" ? "vote_average.desc" : "popularity.desc");
+      if (sort === "top_rated") url.searchParams.set("vote_count.gte", "200");
       if (genre) url.searchParams.set("with_genres", genre[mediaType].join("|"));
     }
 
@@ -86,8 +95,6 @@ export async function GET(request: Request) {
       return data;
     }
 
-    // Movies and television can have different page counts. Check the cached
-    // first page so an exhausted category does not fail a combined search.
     const firstPage = await fetchPage(1);
     const totalPages = Math.min(firstPage.total_pages, 500);
     if (page > totalPages) return { results: [], totalPages };
@@ -100,6 +107,7 @@ export async function GET(request: Request) {
       releaseDate: (mediaType === "movie" ? title.release_date : title.first_air_date) ?? "",
       posterPath: title.poster_path ?? null,
       genreIds: title.genre_ids ?? [],
+      rating: title.vote_count && typeof title.vote_average === "number" ? title.vote_average : null,
     })).filter(matchesGenre);
     return { results, totalPages };
   }

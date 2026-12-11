@@ -11,6 +11,8 @@ interface TmdbTitle {
   poster_path?: string | null;
   genre_ids?: number[];
   adult?: boolean;
+  vote_average?: number;
+  vote_count?: number;
 }
 
 interface TmdbDetails {
@@ -72,6 +74,9 @@ export async function GET(request: Request) {
           overview: title.overview ?? "",
           releaseDate: (mediaType === "movie" ? title.release_date : title.first_air_date) ?? "",
           posterPath: title.poster_path ?? null, genreIds: title.genre_ids ?? [], sameCollection,
+          rating: typeof title.vote_count === "number" && title.vote_count > 0 &&
+            typeof title.vote_average === "number" && Number.isFinite(title.vote_average)
+            ? title.vote_average : null,
         });
       }
     }

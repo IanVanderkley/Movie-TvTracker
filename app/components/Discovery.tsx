@@ -10,24 +10,31 @@ import { titleHref } from "@/app/utils/media";
 import { getImageUrl } from "@/app/utils/tmdb";
 import { type CatalogueTitle, type CatalogueResponse, type CatalogueMedia } from "@/app/utils/catalogue";
 
-function DiscoverySection({ mediaType, heading }: { mediaType: CatalogueMedia; heading: string }) {
+function DiscoverySection({
+  mediaType,
+  heading,
+  sort = "popularity",
+}: {
+  mediaType: CatalogueMedia;
+  heading: string;
+  sort?: "popularity" | "top_rated";
+}) {
   const [titles, setTitles] = useState<CatalogueTitle[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [isDemo, setIsDemo] = useState(false);
 
   useEffect(() => {
-    // Cancel outstanding catalogue requests when the section unmounts.
     const controller = new AbortController();
 
     async function loadTitles() {
       try {
-        const response = await fetch(`/api/search?type=${mediaType}`, { signal: controller.signal });
+        const response = await fetch(`/api/search?type=${mediaType}&sort=${sort}`, { signal: controller.signal });
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || "Unable to load titles.");
         const catalogue: CatalogueResponse = data;
         if (!controller.signal.aborted) {
-          setTitles(catalogue.results.slice(0, 6));
+          setTitles(catalogue.results.slice(0, 20));
           setIsDemo(catalogue.isDemo);
         }
       } catch (failure) {
@@ -39,7 +46,7 @@ function DiscoverySection({ mediaType, heading }: { mediaType: CatalogueMedia; h
 
     loadTitles();
     return () => controller.abort();
-  }, [mediaType]);
+  }, [mediaType, sort]);
 
   return (
     <section className="space-y-4">
@@ -51,17 +58,30 @@ function DiscoverySection({ mediaType, heading }: { mediaType: CatalogueMedia; h
       {error && <p role="alert" className="rounded-lg border border-border bg-surface p-4 text-error">{error}</p>}
       {isDemo && <p className="text-sm text-primary">Sample catalogue</p>}
       {!loading && !error && titles.length === 0 && <p className="text-text-muted">No titles available.</p>}
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="flex gap-4 overflow-x-auto pb-2 scroll-smooth">
         {titles.map((title) => {
           const poster = getImageUrl(title.posterPath, "w342");
           return (
-            <Link key={`${title.mediaType}-${title.id}`} href={titleHref(title.id, title.mediaType)} className="group overflow-hidden rounded-xl border border-border bg-surface hover:border-primary focus-visible:outline-primary">
+            <Link
+              key={`${title.mediaType}-${title.id}`}
+              href={titleHref(title.id, title.mediaType)}
+              className="group w-44 shrink-0 overflow-hidden rounded-xl border border-border bg-surface hover:border-primary focus-visible:outline-primary sm:w-48"
+            >
               <div className="relative aspect-[2/3] bg-surface-elevated">
-                {poster ? <Image src={poster} alt={`${title.title} poster`} fill sizes="(max-width: 640px) 45vw, (max-width: 1024px) 30vw, 180px" className="object-cover" /> : <span className="flex h-full items-center justify-center p-2 text-center text-sm text-text-muted">No poster available</span>}
+                {poster ? (
+                  <Image src={poster} alt={`${title.title} poster`} fill sizes="192px" className="object-cover" />
+                ) : (
+                  <span className="flex h-full items-center justify-center p-2 text-center text-sm text-text-muted">No poster available</span>
+                )}
               </div>
               <div className="space-y-1 p-3">
-                <h3 className="font-semibold group-hover:text-primary">{title.title}</h3>
-                <p className="text-sm text-text-muted">{title.releaseDate.slice(0, 4) || "Release date unavailable"}</p>
+                <h3 className="truncate font-semibold group-hover:text-primary">{title.title}</h3>
+                <div className="flex items-center justify-between text-xs text-text-muted">
+                  <span>{title.releaseDate.slice(0, 4) || "Release date unavailable"}</span>
+                  {typeof title.rating === "number" && (
+                    <span className="font-semibold text-primary">★ {title.rating.toFixed(1)}</span>
+                  )}
+                </div>
               </div>
             </Link>
           );
@@ -79,6 +99,8 @@ export default function Discovery() {
       <WatchlistRecommendationsRow />
       <DiscoverySection mediaType="movie" heading="Popular movies" />
       <DiscoverySection mediaType="tv" heading="Popular TV shows" />
+      <DiscoverySection mediaType="movie" heading="Top rated movies" sort="top_rated" />
+      <DiscoverySection mediaType="tv" heading="Top rated TV shows" sort="top_rated" />
     </main>
   );
 }

@@ -31,4 +31,5 @@ export interface TvDetails {
     cast: CastMember[];
     crew: CrewMember[];
   };
+  trailer_key?: string | null;
 }

@@ -146,23 +146,47 @@ function Recommendations({ userId }: { userId: string }) {
   );
   if (!items.length) return <p className="text-sm text-text-muted">{message}</p>;
 
+  const visibleItems = items.slice(0, 20);
+
   return (
     <div className="space-y-3">
       {isDemo && <p className="text-sm text-primary">Sample catalogue recommendations</p>}
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-        {items.map(({ title, reason }) => {
+      <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 scroll-smooth">
+        {visibleItems.map(({ title, reason }) => {
           const href = titleHref(title.id, title.mediaType);
           const poster = getImageUrl(title.posterPath, "w342");
           return (
-            <article key={`${title.mediaType}-${title.id}`} className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-background/60 hover:border-border-strong">
+            <article
+              key={`${title.mediaType}-${title.id}`}
+              className="flex w-44 shrink-0 snap-start flex-col overflow-hidden rounded-xl border border-border bg-background/60 hover:border-border-strong sm:w-48"
+            >
               <Link href={href} className="group block flex-1 focus-visible:outline-primary">
                 <div className="relative aspect-[2/3] bg-surface-elevated">
-                  {poster ? <Image src={poster} alt={`${title.title} poster`} fill sizes="(max-width: 640px) 45vw, (max-width: 1024px) 30vw, 180px" className="object-cover" /> : <span className="flex h-full items-center justify-center p-2 text-center text-xs text-text-muted">No poster available</span>}
+                  {poster ? (
+                    <Image
+                      src={poster}
+                      alt={`${title.title} poster`}
+                      fill
+                      sizes="192px"
+                      className="object-cover"
+                    />
+                  ) : (
+                    <span className="flex h-full items-center justify-center p-2 text-center text-xs text-text-muted">
+                      No poster available
+                    </span>
+                  )}
                 </div>
                 <div className="space-y-1 p-3">
-                  <p className="text-xs font-semibold text-primary">{title.mediaType === "movie" ? "Movie" : "TV show"}</p>
-                  <h3 className="font-semibold wrap-break-word group-hover:text-primary">{title.title}</h3>
-                  <p className="text-xs text-text-muted">{reason}</p>
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-semibold text-primary">
+                      {title.mediaType === "movie" ? "Movie" : "TV show"}
+                    </span>
+                    {typeof title.rating === "number" && (
+                      <span className="font-semibold text-primary">★ {title.rating.toFixed(1)}</span>
+                    )}
+                  </div>
+                  <h3 className="truncate font-semibold group-hover:text-primary">{title.title}</h3>
+                  <p className="line-clamp-2 text-xs text-text-muted">{reason}</p>
                 </div>
               </Link>
               <div className="p-3 pt-0">
@@ -184,16 +208,30 @@ export default function WatchlistRecommendationsRow() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="text-2xl font-bold">Because of your watchlist</h2>
-          <p className="mt-1 text-sm text-text-muted">Discover related titles and similar genres from your saved movies and shows.</p>
+          <p className="mt-1 text-sm text-text-muted">
+            Discover related titles and similar genres from your saved movies and shows.
+          </p>
         </div>
-        <Link href="/search" className="rounded-lg border border-border-strong bg-surface-elevated px-4 py-2 text-sm font-semibold text-primary hover:border-primary">Explore catalogue →</Link>
+        <Link
+          href="/search"
+          className="rounded-lg border border-border-strong bg-surface-elevated px-4 py-2 text-sm font-semibold text-primary hover:border-primary"
+        >
+          Explore catalogue →
+        </Link>
       </div>
       {!configured ? (
         <p className="text-sm text-text-muted">Recommendations are unavailable.</p>
       ) : loading ? (
-        <p role="status" className="text-sm text-text-muted">Checking your session...</p>
+        <p role="status" className="text-sm text-text-muted">
+          Checking your session...
+        </p>
       ) : !user ? (
-        <p className="text-sm text-text-muted"><Link href="/sign-in" className="font-semibold text-primary hover:underline">Sign in</Link> for recommendations based on your watchlist.</p>
+        <p className="text-sm text-text-muted">
+          <Link href="/sign-in" className="font-semibold text-primary hover:underline">
+            Sign in
+          </Link>{" "}
+          for recommendations based on your watchlist.
+        </p>
       ) : (
         <Recommendations key={user.id} userId={user.id} />
       )}
