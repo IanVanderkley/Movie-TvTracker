@@ -19,6 +19,7 @@ export default function TvDetails({ id }: TvDetailsProps) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [isDemo, setIsDemo] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
     // Cancel the detail request when leaving this title.
@@ -53,18 +54,27 @@ export default function TvDetails({ id }: TvDetailsProps) {
 
     fetchShow();
     return () => controller.abort();
-  }, [id]);
+  }, [id, retryCount]);
+
+  function retry() {
+    setError("");
+    setLoading(true);
+    setRetryCount((previous) => previous + 1);
+  }
 
   if (loading) {
-    return <main className="min-h-screen bg-background p-10 text-text-muted">Loading TV show details...</main>;
+    return <main className="min-h-screen bg-background p-10"><p role="status" className="text-text-muted">Loading TV show details...</p></main>;
   }
 
   if (error || !show) {
     return (
       <main className="min-h-screen bg-background p-10">
         <h1 className="text-2xl font-bold">Unable to load TV show</h1>
-        <p className="mt-3 text-error">{error || "TV show not found."}</p>
-        <Link href="/search" className="mt-6 inline-block text-primary hover:underline">Return to search</Link>
+        <p role="alert" className="mt-3 text-error">{error || "TV show not found."}</p>
+        <div className="mt-6 flex flex-wrap items-center gap-4">
+          <button type="button" onClick={retry} className="rounded-lg border border-border px-4 py-2 font-semibold hover:border-primary">Retry</button>
+          <Link href="/search" className="text-primary hover:underline">Return to search</Link>
+        </div>
       </main>
     );
   }
