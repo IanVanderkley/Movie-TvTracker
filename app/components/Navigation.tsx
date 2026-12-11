@@ -145,7 +145,7 @@ export default function Navigation() {
   );
 
   return (
-    <header className="sticky top-0 z-50 border-b border-border bg-navigation/90 backdrop-blur-md">
+    <header className="relative z-50 border-b border-border bg-navigation/90 backdrop-blur-md xl:sticky xl:top-0">
       <nav
         aria-label="Main navigation"
         className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-3.5 sm:px-6"
@@ -178,7 +178,7 @@ export default function Navigation() {
                 key={item.href}
                 href={item.href}
                 aria-current={
-                  pathname === item.href ? "page" : undefined
+                  pathname === item.href ? "page" : active ? "location" : undefined
                 }
                 className={`rounded-full px-3.5 py-1.5 font-medium transition ${
                   active
