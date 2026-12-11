@@ -67,7 +67,7 @@ function DiscoverySection({
               href={titleHref(title.id, title.mediaType)}
               className="group w-44 shrink-0 overflow-hidden rounded-xl border border-border bg-surface hover:border-primary focus-visible:outline-primary sm:w-48"
             >
-              <div className="relative aspect-[2/3] bg-surface-elevated">
+              <div className="relative aspect-2/3 bg-surface-elevated">
                 {poster ? (
                   <Image src={poster} alt={`${title.title} poster`} fill sizes="192px" className="object-cover" />
                 ) : (

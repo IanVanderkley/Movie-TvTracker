@@ -163,7 +163,7 @@ export default function Navigation() {
           Qued
         </Link>
 
-        <div className="order-last flex w-full flex-wrap items-center gap-2 text-sm lg:order-none lg:w-auto lg:flex-1">
+        <div className="order-last flex w-full flex-wrap items-center gap-2 text-sm lg:order-0 lg:w-auto lg:flex-1">
           {navItems.map((item) => {
             const active =
               pathname === item.href ||
@@ -197,7 +197,7 @@ export default function Navigation() {
           method="get"
           role="search"
           aria-label="Quick title search"
-          className="order-last flex w-full min-w-0 items-center gap-2 rounded-lg border border-border bg-surface px-3 py-1.5 focus-within:border-primary xl:order-none xl:w-64"
+          className="order-last flex w-full min-w-0 items-center gap-2 rounded-lg border border-border bg-surface px-3 py-1.5 focus-within:border-primary xl:order-0 xl:w-64"
         >
           <label htmlFor="navigation-search" className="sr-only">Search movies and TV shows</label>
           <input
