@@ -35,6 +35,7 @@ export interface MovieDetails {
     cast: CastMember[];
     crew: CrewMember[];
   };
+  trailer_key?: string | null;
 }
 
 export function getImageUrl(

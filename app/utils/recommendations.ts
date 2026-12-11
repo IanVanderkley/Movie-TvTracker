@@ -55,7 +55,7 @@ export function rankRecommendations(sources: RecommendationSource[], saved: Save
 
   // Give each saved title a turn rather than filling the row with one dominant genre.
   const results: { title: CatalogueTitle; reason: string }[] = [];
-  while (results.length < 6 && queues.some((queue) => queue.length)) {
+  while (results.length < 20 && queues.some((queue) => queue.length)) {
     for (const queue of queues) {
       while (queue.length) {
         const candidate = queue.shift()!;
@@ -65,7 +65,7 @@ export function rankRecommendations(sources: RecommendationSource[], saved: Save
         results.push(candidate);
         break;
       }
-      if (results.length === 6) break;
+      if (results.length === 20) break;
     }
   }
   return results;

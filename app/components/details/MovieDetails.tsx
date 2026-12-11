@@ -24,6 +24,7 @@ export default function MovieDetails({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [isDemo, setIsDemo] = useState(false);
+  const [isPlayingTrailer, setIsPlayingTrailer] = useState(false);
 
   useEffect(() => {
     // Cancel the detail request when leaving this title.
@@ -114,6 +115,10 @@ export default function MovieDetails({
     "w1280"
   );
   const year = movie.release_date?.slice(0, 4);
+  const trailerKey =
+    movie.trailer_key && /^[A-Za-z0-9_-]{11}$/.test(movie.trailer_key)
+      ? movie.trailer_key
+      : null;
 
   return (
     <main className="min-h-screen bg-background text-foreground">
@@ -146,7 +151,7 @@ export default function MovieDetails({
           </Link>
 
           <div className="mt-10 flex flex-col items-center gap-8 md:flex-row md:items-start md:gap-12">
-            <div className="relative aspect-[2/3] w-56 shrink-0 overflow-hidden rounded-xl border border-border bg-surface shadow-xl md:w-72">
+            <div className="relative aspect-2/3 w-56 shrink-0 overflow-hidden rounded-xl border border-border bg-surface shadow-xl md:w-72">
               {poster ? (
                 <Image
                   src={poster}
@@ -240,6 +245,18 @@ export default function MovieDetails({
               </div>
 
               <div className="mt-6 flex flex-wrap items-start gap-3">
+                {trailerKey && (
+                  <button
+                    type="button"
+                    aria-expanded={isPlayingTrailer}
+                    onClick={() =>
+                      setIsPlayingTrailer((previous) => !previous)
+                    }
+                    className="rounded-lg border border-border bg-surface-elevated px-5 py-3 font-semibold text-foreground transition hover:border-primary hover:text-primary"
+                  >
+                    {isPlayingTrailer ? "Close trailer" : "▶ Watch trailer"}
+                  </button>
+                )}
                 <AddToWatchlistButton id={movie.id} mediaType="movie" />
                 <LibraryActions id={movie.id} mediaType="movie" />
                 <a
@@ -249,6 +266,20 @@ export default function MovieDetails({
                   View community reviews
                 </a>
               </div>
+
+              {isPlayingTrailer && trailerKey && (
+                <div className="mt-6 max-w-3xl overflow-hidden rounded-xl border border-border bg-black shadow-2xl">
+                  <div className="relative aspect-video w-full">
+                    <iframe
+                      src={["https://www.youtube-nocookie.com", "embed", trailerKey].join("/") + "?autoplay=1&rel=0"}
+                      title={`${movie.title} trailer`}
+                      allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+                      allowFullScreen
+                      className="absolute inset-0 h-full w-full"
+                    />
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </div>

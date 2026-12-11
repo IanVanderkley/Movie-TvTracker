@@ -22,7 +22,7 @@ const previewSize = 3;
 
 function QueueLoading() {
   return (
-    <div role="status" className="grid gap-4 md:grid-cols-3">
+    <div role="status" className="grid gap-3">
       <span className="sr-only">Loading your watchlist...</span>
       {[1, 2, 3].map((item) => (
         <div key={item} className="h-36 animate-pulse rounded-xl border border-border bg-background/60" />
@@ -125,7 +125,7 @@ function SavedQueue({ userId }: { userId: string }) {
           <Link href="/search" className="inline-block rounded-lg border border-border bg-surface-elevated px-4 py-2 text-xs font-medium hover:border-primary">+ Add titles</Link>
         </div>
       ) : (
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-3">
           {items.map((entry) => (
             <article
               key={`${entry.media_type}-${entry.TMDBID}`}
@@ -134,7 +134,7 @@ function SavedQueue({ userId }: { userId: string }) {
               <Link
                 href={titleHref(entry.TMDBID, entry.media_type)}
                 aria-label={`View ${entry.title}`}
-                className="relative aspect-[2/3] w-20 shrink-0 self-start overflow-hidden rounded-lg bg-surface-elevated hover:ring-1 hover:ring-primary"
+                className="relative aspect-2/3 w-20 shrink-0 self-start overflow-hidden rounded-lg bg-surface-elevated hover:ring-1 hover:ring-primary"
               >
                 {entry.poster ? (
                   <Image src={entry.poster} alt={`${entry.title} poster`} fill sizes="80px" className="object-cover" />
