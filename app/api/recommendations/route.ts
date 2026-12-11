@@ -24,9 +24,11 @@ interface TmdbDetails {
 export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
   const mediaType = params.get("type");
-  const id = Number(params.get("id"));
+  const rawId = params.get("id") ?? "";
+  const id = Number(rawId);
 
-  if ((mediaType !== "movie" && mediaType !== "tv") || !Number.isSafeInteger(id) || id < 1) {
+  if ((mediaType !== "movie" && mediaType !== "tv") ||
+      !/^[1-9]\d*$/.test(rawId) || !Number.isSafeInteger(id)) {
     return NextResponse.json({ error: "Invalid title parameters." }, { status: 400 });
   }
 

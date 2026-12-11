@@ -38,7 +38,7 @@ export async function GET(request: Request, { params }: RouteProps) {
           Authorization: `Bearer ${token}`,
           Accept: "application/json",
         },
-        cache: "no-store",
+        next: { revalidate: 3600 },
       }
     );
 

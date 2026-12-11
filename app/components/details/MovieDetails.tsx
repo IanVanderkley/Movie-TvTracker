@@ -25,6 +25,7 @@ export default function MovieDetails({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [isDemo, setIsDemo] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
   const { isOpen: isPlayingTrailer, setIsOpen: setIsPlayingTrailer, playerRef } = useTrailerPlayback();
 
   useEffect(() => {
@@ -77,12 +78,18 @@ export default function MovieDetails({
     fetchMovie();
 
     return () => controller.abort();
-  }, [id]);
+  }, [id, retryCount]);
+
+  function retry() {
+    setError("");
+    setLoading(true);
+    setRetryCount((previous) => previous + 1);
+  }
 
   if (loading) {
     return (
       <main className="min-h-screen bg-background p-10">
-        <p className="text-text-muted">
+        <p role="status" className="text-text-muted">
           Loading movie details...
         </p>
       </main>
@@ -96,16 +103,18 @@ export default function MovieDetails({
           Unable to load movie
         </h1>
 
-        <p className="mt-3 text-error">
+        <p role="alert" className="mt-3 text-error">
           {error || "Movie not found."}
         </p>
 
-        <Link
-          href="/search"
-          className="mt-6 inline-block text-primary hover:underline"
-        >
-          Return to search
-        </Link>
+        <div className="mt-6 flex flex-wrap items-center gap-4">
+          <button type="button" onClick={retry} className="rounded-lg border border-border px-4 py-2 font-semibold hover:border-primary">
+            Retry
+          </button>
+          <Link href="/search" className="text-primary hover:underline">
+            Return to search
+          </Link>
+        </div>
       </main>
     );
   }
@@ -191,9 +200,9 @@ export default function MovieDetails({
                   </span>
                 )}
 
-                <span>·</span>
+                {movie.runtime !== null && movie.status && <span aria-hidden="true">·</span>}
 
-                <span>{movie.status}</span>
+                {movie.status && <span>{movie.status}</span>}
               </div>
 
               {movie.release_date && (

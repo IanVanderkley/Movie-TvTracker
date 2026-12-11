@@ -13,6 +13,7 @@ interface SearchFilters {
   title: string;
   type: SearchType;
   genre: string;
+  sort: "popularity" | "top_rated";
 }
 
 interface SearchRequest {
@@ -30,20 +31,31 @@ export default function MovieSearch() {
   const searchParams = useSearchParams();
   const initialQuery = (searchParams.get("q") ?? "").trim().slice(0, 200);
 
-  // Reset the form when navigation supplies a different search title.
-  return <SearchForm key={initialQuery} initialQuery={initialQuery} />;
+  const type = searchParams.get("type");
+  const initialType: SearchType = type === "movie" || type === "tv" ? type : "all";
+  const initialSort = searchParams.get("sort") === "top_rated" ? "top_rated" : "popularity";
+
+  // Reset the form when navigation supplies a different title or discovery category.
+  return <SearchForm key={JSON.stringify([initialQuery, initialType, initialSort])} initialQuery={initialQuery} initialType={initialType} initialSort={initialSort} />;
 }
 
-function SearchForm({ initialQuery }: { initialQuery: string }) {
+function SearchForm({ initialQuery, initialType, initialSort }: {
+  initialQuery: string;
+  initialType: SearchType;
+  initialSort: SearchFilters["sort"];
+}) {
   const [results, setResults] = useState<CatalogueTitle[]>([]);
   const [query, setQuery] = useState(initialQuery);
-  const [mediaType, setMediaType] = useState<SearchType>("all");
+  const [mediaType, setMediaType] = useState<SearchType>(initialType);
+  const [sort, setSort] = useState<SearchFilters["sort"]>(initialSort);
   const [genre, setGenre] = useState("");
-  const [request, setRequest] = useState<SearchRequest | null>(() => initialQuery
-    ? { filters: { title: initialQuery, type: "all", genre: "" }, page: 1 }
+  const availableGenres = genres.filter((item) => mediaType === "all" || item[mediaType].length > 0);
+  const shouldBrowse = Boolean(initialQuery) || initialType !== "all" || initialSort !== "popularity";
+  const [request, setRequest] = useState<SearchRequest | null>(() => shouldBrowse
+    ? { filters: { title: initialQuery, type: initialType, genre: "", sort: initialQuery ? "popularity" : initialSort }, page: 1 }
     : null);
   const [totalPages, setTotalPages] = useState(1);
-  const [loading, setLoading] = useState(Boolean(initialQuery));
+  const [loading, setLoading] = useState(shouldBrowse);
   const [error, setError] = useState("");
   const [searched, setSearched] = useState(false);
   const [isDemo, setIsDemo] = useState(false);
@@ -89,7 +101,15 @@ function SearchForm({ initialQuery }: { initialQuery: string }) {
 
   function searchHandler(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    startSearch({ title: query.trim(), type: mediaType, genre }, 1);
+    const title = query.trim();
+    startSearch({ title, type: mediaType, genre, sort: title ? "popularity" : sort }, 1);
+  }
+
+  function changeMediaType(type: SearchType) {
+    setMediaType(type);
+    if (type !== "all" && !genres.some((item) => item.key === genre && item[type].length > 0)) {
+      setGenre("");
+    }
   }
 
   // Pagination uses the submitted filters rather than unsaved form edits.
@@ -131,27 +151,42 @@ function SearchForm({ initialQuery }: { initialQuery: string }) {
               <div className="flex flex-wrap gap-2">
                 {mediaOptions.map((option) => (
                   <label key={option.value} className={`cursor-pointer rounded-full border px-4 py-2 text-sm font-medium transition focus-within:outline-2 focus-within:outline-primary ${mediaType === option.value ? "border-primary bg-primary/10 text-primary" : "border-border bg-background text-text-secondary hover:border-primary"}`}>
-                    <input type="radio" name="media-type" value={option.value} checked={mediaType === option.value} onChange={() => setMediaType(option.value)} className="sr-only" />
+                    <input type="radio" name="media-type" value={option.value} checked={mediaType === option.value} onChange={() => changeMediaType(option.value)} className="sr-only" />
                     {option.label}
                   </label>
                 ))}
               </div>
             </fieldset>
+            <div className="w-full min-w-0 sm:w-48">
+              <label htmlFor="search-sort" className="mb-2 block text-sm font-medium">Browse order</label>
+              <select id="search-sort" value={sort} disabled={loading || Boolean(query.trim())} onChange={(event) => setSort(event.target.value === "top_rated" ? "top_rated" : "popularity")} className="filter-select">
+                <option value="popularity">Popular</option>
+                <option value="top_rated">Top rated</option>
+              </select>
+            </div>
             <div className="w-full min-w-0 sm:w-64">
               <label htmlFor="search-genre" className="mb-2 block text-sm font-medium">Genre</label>
               <select id="search-genre" value={genre} disabled={loading} onChange={(event) => setGenre(event.target.value)} className="filter-select">
                 <option value="">All genres</option>
-                {genres.map((item) => <option key={item.key} value={item.key}>{item.label}</option>)}
+                {availableGenres.map((item) => <option key={item.key} value={item.key}>{item.label}</option>)}
               </select>
             </div>
           </div>
         </form>
         {loading && <p role="status" className="text-sm text-text-muted">Loading titles...</p>}
         {!loading && !searched && !error && <p className="text-sm text-text-muted">Enter a title or choose filters to browse the catalogue.</p>}
-        {error && <p role="alert" className="rounded-lg border border-error/40 bg-error/10 p-4 text-error">{error}</p>}
+        {error && (
+          <div className="space-y-3 rounded-lg border border-error/40 bg-error/10 p-4">
+            <p role="alert" className="text-error">{error}</p>
+            {request && <button type="button" onClick={() => startSearch(request.filters, request.page)} className="rounded-lg border border-border px-4 py-2 text-sm font-semibold hover:border-primary">Retry search</button>}
+          </div>
+        )}
         {isDemo && searched && <p className="text-sm text-primary">Sample catalogue — only local development titles are available.</p>}
         {searched && results.length === 0 && (
-          <p role="status" className="text-text-muted">{page < totalPages ? "No matching titles on this page. Try the next page." : "No matching titles found."}</p>
+          <p role="status" className="text-text-muted">{page < totalPages ? "No matching titles on this page. Try the next page." : page > 1 ? "No matching titles on this page. Try a previous page." : "No matching titles found."}</p>
+        )}
+        {searched && request?.filters.title && request.filters.genre && !isDemo && (
+          <p className="text-sm text-text-muted">Genre filters apply to the current title search page. Other pages may contain matching titles.</p>
         )}
         {searched && results.length > 0 && <p role="status" className="text-sm text-text-muted">{results.length} {results.length === 1 ? "title" : "titles"} on this page</p>}
         <ul className="space-y-4">
@@ -167,6 +202,9 @@ function SearchForm({ initialQuery }: { initialQuery: string }) {
                 <div className="min-w-0 flex-1 space-y-3">
                   <p className="text-xs font-semibold uppercase tracking-wider text-primary">{title.mediaType === "movie" ? "Movie" : "TV show"}{title.releaseDate && ` · ${title.releaseDate.slice(0, 4)}`}</p>
                   <Link href={href} className="block text-lg font-semibold hover:text-primary">{title.title}</Link>
+                  {typeof title.rating === "number" && (
+                    <p className="text-sm font-semibold text-primary">★ {title.rating.toFixed(1)} / 10 TMDB</p>
+                  )}
                   {titleGenres.length > 0 && (
                     <div className="flex flex-wrap gap-1.5">
                       {titleGenres.map((item) => <span key={item.key} className="rounded-md bg-surface-elevated px-2 py-1 text-xs text-text-muted">{item.label}</span>)}
@@ -182,7 +220,7 @@ function SearchForm({ initialQuery }: { initialQuery: string }) {
             );
           })}
         </ul>
-        {searched && totalPages > 1 && (
+        {searched && (totalPages > 1 || page > 1) && (
           <div className="flex flex-wrap items-center justify-center gap-4">
             <button type="button" disabled={loading || page <= 1} onClick={() => changePage(page - 1)} className="rounded-lg border border-border px-4 py-2 disabled:opacity-40">Previous</button>
             <span className="text-sm text-text-muted">Page {page} of {totalPages}</span>

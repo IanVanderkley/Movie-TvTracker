@@ -145,7 +145,7 @@ export default function Navigation() {
   );
 
   return (
-    <header className="sticky top-0 z-50 border-b border-border bg-navigation/90 backdrop-blur-md">
+    <header className="relative z-50 border-b border-border bg-navigation/90 backdrop-blur-md xl:sticky xl:top-0">
       <nav
         aria-label="Main navigation"
         className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-3.5 sm:px-6"
@@ -163,7 +163,7 @@ export default function Navigation() {
           Qued
         </Link>
 
-        <div className="order-last flex w-full flex-wrap items-center gap-2 text-sm lg:order-none lg:w-auto lg:flex-1">
+        <div className="order-last flex w-full flex-wrap items-center gap-2 text-sm lg:order-0 lg:w-auto lg:flex-1">
           {navItems.map((item) => {
             const active =
               pathname === item.href ||
@@ -178,7 +178,7 @@ export default function Navigation() {
                 key={item.href}
                 href={item.href}
                 aria-current={
-                  pathname === item.href ? "page" : undefined
+                  pathname === item.href ? "page" : active ? "location" : undefined
                 }
                 className={`rounded-full px-3.5 py-1.5 font-medium transition ${
                   active
@@ -197,7 +197,7 @@ export default function Navigation() {
           method="get"
           role="search"
           aria-label="Quick title search"
-          className="order-last flex w-full min-w-0 items-center gap-2 rounded-lg border border-border bg-surface px-3 py-1.5 focus-within:border-primary xl:order-none xl:w-64"
+          className="order-last flex w-full min-w-0 items-center gap-2 rounded-lg border border-border bg-surface px-3 py-1.5 focus-within:border-primary xl:order-0 xl:w-64"
         >
           <label htmlFor="navigation-search" className="sr-only">Search movies and TV shows</label>
           <input

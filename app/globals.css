@@ -69,6 +69,19 @@ body {
   color: var(--primary-foreground);
 }
 
+/* Keep keyboard focus visible across links and form controls. */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* Leave space for the sticky navigation when scrolling on desktop. */
+@media (min-width: 80rem) {
+  html {
+    scroll-padding-top: 6rem;
+  }
+}
+
 /* Shared filter controls retain native keyboard and form behaviour. */
 .filter-select {
   width: 100%;

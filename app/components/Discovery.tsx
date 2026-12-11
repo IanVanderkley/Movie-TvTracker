@@ -52,7 +52,7 @@ function DiscoverySection({
     <section className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-2xl font-bold">{heading}</h2>
-        <Link href="/search" className="text-sm font-semibold text-primary hover:underline">Browse more</Link>
+        <Link href={`/search?type=${mediaType}&sort=${sort}`} aria-label={`Browse more ${heading.toLowerCase()}`} className="text-sm font-semibold text-primary hover:underline">Browse more</Link>
       </div>
       {loading && <p role="status" className="text-text-muted">Loading titles...</p>}
       {error && <p role="alert" className="rounded-lg border border-border bg-surface p-4 text-error">{error}</p>}
@@ -67,7 +67,7 @@ function DiscoverySection({
               href={titleHref(title.id, title.mediaType)}
               className="group w-44 shrink-0 overflow-hidden rounded-xl border border-border bg-surface hover:border-primary focus-visible:outline-primary sm:w-48"
             >
-              <div className="relative aspect-[2/3] bg-surface-elevated">
+              <div className="relative aspect-2/3 bg-surface-elevated">
                 {poster ? (
                   <Image src={poster} alt={`${title.title} poster`} fill sizes="192px" className="object-cover" />
                 ) : (

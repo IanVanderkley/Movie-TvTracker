@@ -81,7 +81,7 @@ export default function AuthForm() {
         if (error) throw error;
         // A session is not available until email confirmation is complete when required.
         if (!data.session) {
-          setMessage("If registration is available for this email, check your inbox for a confirmation link. Then sign in.");
+          setMessage("If registration is available for this email, check your inbox and open the confirmation link in the same browser you used to register. Sign in if prompted.");
           setRegistering(false);
         }
       } else {
@@ -135,7 +135,7 @@ export default function AuthForm() {
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
           {searchParams.get("confirmation") === "failed" && (
-            <p className="text-sm text-text-secondary">The confirmation session could not be opened. Try signing in with your confirmed email, or request a new registration link if needed.</p>
+            <p className="text-sm text-text-secondary">The confirmation session could not be opened. If your email is already confirmed, try signing in. Otherwise, return to the browser you used to register and check your confirmation email.</p>
           )}
           <div>
             <label htmlFor="email" className="mb-2 block text-sm font-medium">Email</label>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useAuth } from "../auth/AuthContext";
 import { createClient } from "@/app/utils/supabase/client";
 import { saveLibraryTitle, type LibraryTable } from "@/app/utils/personalLibrary";
@@ -46,6 +46,7 @@ function LibraryToggle({ id, mediaType, userId, table }: LibraryActionsProps & {
   const [error, setError] = useState("");
   const [reload, setReload] = useState(0);
   const favourite = table === "favourites";
+  const descriptionId = useId();
 
   useEffect(() => {
     // Read the saved state for this account and title before allowing changes.
@@ -108,11 +109,13 @@ function LibraryToggle({ id, mediaType, userId, table }: LibraryActionsProps & {
         type="button"
         disabled={busy || loading}
         onClick={toggle}
-        aria-pressed={saved}
+        aria-pressed={loading || loadFailed ? undefined : saved}
+        aria-describedby={favourite ? undefined : descriptionId}
         className={`rounded-lg border px-5 py-3 font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${saved ? "border-primary bg-primary/10 text-primary" : "border-border bg-surface hover:bg-surface-elevated"}`}
       >
         {loading || busy ? "Please wait..." : loadFailed ? "Retry" : label}
       </button>
+      {!favourite && <p id={descriptionId} className="max-w-xs text-xs text-text-muted">Changes viewing history only. Your watchlist stays unchanged.</p>}
       {error && <p role="alert" className="text-sm text-error">{error}</p>}
     </div>
   );
