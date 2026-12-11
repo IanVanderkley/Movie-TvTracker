@@ -7,6 +7,7 @@ import CastAndCrew from "./CastAndCrew";
 import ReviewSection from "../reviews/ReviewSection";
 import AddToWatchlistButton from "../AddToWatchlistButton";
 import LibraryActions from "../library/LibraryActions";
+import { useTrailerPlayback } from "@/app/utils/useTrailerPlayback";
 import {
   type MovieDetails as MovieData,
   getImageUrl,
@@ -24,7 +25,7 @@ export default function MovieDetails({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [isDemo, setIsDemo] = useState(false);
-  const [isPlayingTrailer, setIsPlayingTrailer] = useState(false);
+  const { isOpen: isPlayingTrailer, setIsOpen: setIsPlayingTrailer, playerRef } = useTrailerPlayback();
 
   useEffect(() => {
     // Cancel the detail request when leaving this title.
@@ -271,6 +272,7 @@ export default function MovieDetails({
                 <div className="mt-6 max-w-3xl overflow-hidden rounded-xl border border-border bg-black shadow-2xl">
                   <div className="relative aspect-video w-full">
                     <iframe
+                      ref={playerRef}
                       src={["https://www.youtube-nocookie.com", "embed", trailerKey].join("/") + "?autoplay=1&rel=0"}
                       title={`${movie.title} trailer`}
                       allow="autoplay; encrypted-media; picture-in-picture; fullscreen"

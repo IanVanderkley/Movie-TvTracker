@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { mockMovies } from "@/app/data/mockMovies";
-import { mockTvShows } from "@/app/data/mockTvShows";
 import type { MediaType } from "@/app/utils/media";
 import type { SpotlightResponse, SpotlightTitle } from "@/app/utils/spotlight";
 
@@ -45,7 +44,7 @@ export async function GET() {
   const isDemo = process.env.NODE_ENV === "development" &&
     process.env.USE_MOCK_TMDB === "true";
 
-   if (isDemo) {
+  if (isDemo) {
     const selected = mockMovies[0];
     const featured = selected ? toTitle(selected, "movie") : null;
     const upcoming = mockMovies.slice(1, 3).map((movie) => toTitle(movie, "movie"));
@@ -64,7 +63,7 @@ export async function GET() {
   }
 
   async function fetchTmdb<T>(endpoint: string): Promise<T> {
-    const response = await fetch(`https://themoviedb.org{endpoint}`, {
+    const response = await fetch(`https://api.themoviedb.org/3${endpoint}`, {
       headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
       next: { revalidate: 3600 },
     });

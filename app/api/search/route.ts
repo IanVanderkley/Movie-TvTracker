@@ -74,7 +74,7 @@ export async function GET(request: Request) {
   async function searchTitles(mediaType: CatalogueMedia) {
     if (genre && !genre[mediaType].length) return { results: [], totalPages: 0 };
 
-    const url = new URL(`https://themoviedb.org{query ? "search" : "discover"}/${mediaType}`);
+    const url = new URL(`https://api.themoviedb.org/3/${query ? "search" : "discover"}/${mediaType}`);
     url.searchParams.set("include_adult", "false");
     if (query) {
       url.searchParams.set("query", query);

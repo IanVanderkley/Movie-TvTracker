@@ -113,6 +113,8 @@ function SearchForm({ initialQuery }: { initialQuery: string }) {
                 id="search-title"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
+                spellCheck={false}
+                autoComplete="off"
                 maxLength={200}
                 placeholder="Search by title"
                 disabled={loading}
@@ -135,9 +137,9 @@ function SearchForm({ initialQuery }: { initialQuery: string }) {
                 ))}
               </div>
             </fieldset>
-            <div className="min-w-0 max-w-full">
+            <div className="w-full min-w-0 sm:w-64">
               <label htmlFor="search-genre" className="mb-2 block text-sm font-medium">Genre</label>
-              <select id="search-genre" value={genre} disabled={loading} onChange={(event) => setGenre(event.target.value)} className="max-w-full rounded-lg border border-border bg-background px-4 py-2.5">
+              <select id="search-genre" value={genre} disabled={loading} onChange={(event) => setGenre(event.target.value)} className="filter-select">
                 <option value="">All genres</option>
                 {genres.map((item) => <option key={item.key} value={item.key}>{item.label}</option>)}
               </select>

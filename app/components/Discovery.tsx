@@ -95,20 +95,12 @@ export default function Discovery() {
   return (
     <main className="mx-auto w-full max-w-7xl flex-1 space-y-10 px-4 py-8 sm:px-6">
       <SpotlightBanner />
+      <UpNextWidget />
+      <WatchlistRecommendationsRow />
       <DiscoverySection mediaType="movie" heading="Popular movies" />
       <DiscoverySection mediaType="tv" heading="Popular TV shows" />
-      <DiscoverySection mediaType="tv" heading="Top rated TV" sort="top_rated" />
-      <section
-        aria-label="Watchlist and recommendations"
-        className="grid gap-6 lg:grid-cols-12 lg:items-start"
-      >
-        <div className="min-w-0 lg:col-span-8">
-          <WatchlistRecommendationsRow />
-        </div>
-        <div className="min-w-0 lg:col-span-4">
-          <UpNextWidget />
-        </div>
-      </section>
+      <DiscoverySection mediaType="movie" heading="Top rated movies" sort="top_rated" />
+      <DiscoverySection mediaType="tv" heading="Top rated TV shows" sort="top_rated" />
     </main>
   );
 }

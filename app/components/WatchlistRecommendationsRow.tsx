@@ -158,7 +158,7 @@ function Recommendations({ userId }: { userId: string }) {
           return (
             <article
               key={`${title.mediaType}-${title.id}`}
-              className="flex w-[calc((100%-1rem)/2)] shrink-0 snap-start flex-col overflow-hidden rounded-xl border border-border bg-background/60 hover:border-border-strong sm:w-[calc((100%-3rem)/4)]"
+              className="flex w-44 shrink-0 snap-start flex-col overflow-hidden rounded-xl border border-border bg-background/60 hover:border-border-strong sm:w-48"
             >
               <Link href={href} className="group block flex-1 focus-visible:outline-primary">
                 <div className="relative aspect-[2/3] bg-surface-elevated">
@@ -167,7 +167,7 @@ function Recommendations({ userId }: { userId: string }) {
                       src={poster}
                       alt={`${title.title} poster`}
                       fill
-                      sizes="(max-width: 640px) 45vw, 180px"
+                      sizes="192px"
                       className="object-cover"
                     />
                   ) : (
@@ -190,7 +190,7 @@ function Recommendations({ userId }: { userId: string }) {
                 </div>
               </Link>
               <div className="p-3 pt-0">
-                <AddToWatchlistButton id={title.id} mediaType={title.mediaType} />
+                <AddToWatchlistButton id={title.id} mediaType={title.mediaType} variant="compact" />
               </div>
             </article>
           );

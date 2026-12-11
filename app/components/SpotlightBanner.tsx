@@ -6,6 +6,7 @@ import Link from "next/link";
 import AddToWatchlistButton from "./AddToWatchlistButton";
 import { titleHref } from "@/app/utils/media";
 import { getImageUrl } from "@/app/utils/tmdb";
+import { useTrailerPlayback } from "@/app/utils/useTrailerPlayback";
 import type { SpotlightResponse, SpotlightTitle } from "@/app/utils/spotlight";
 
 function FeaturedTitle({
@@ -14,7 +15,7 @@ function FeaturedTitle({
   trailerKey,
   isDemo,
 }: SpotlightResponse & { featured: SpotlightTitle }) {
-  const [isPlaying, setIsPlaying] = useState(false);
+  const { isOpen: isPlaying, setIsOpen: setIsPlaying, playerRef } = useTrailerPlayback();
   const href = titleHref(featured.id, featured.mediaType);
   const bgImage = getImageUrl(featured.backdropPath || featured.posterPath, "w1280");
   const posterImage = getImageUrl(featured.posterPath, "w500");
@@ -72,6 +73,7 @@ function FeaturedTitle({
             <div className="overflow-hidden rounded-xl border border-border bg-black shadow-2xl sm:col-span-12">
               <div className="relative aspect-video w-full">
                 <iframe
+                  ref={playerRef}
                   src={["https://www.youtube-nocookie.com", "embed", trailerKey].join("/") + "?autoplay=1&rel=0"}
                   title={`${featured.title} trailer`}
                   allow="autoplay; encrypted-media; picture-in-picture; fullscreen"

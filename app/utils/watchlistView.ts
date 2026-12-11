@@ -24,15 +24,22 @@ export function titleKey(entry: Pick<WatchlistTitle, "TMDBID" | "media_type">) {
   return `${entry.media_type}-${entry.TMDBID}`;
 }
 
+// Ignore punctuation, spacing and accent marks so titles are easier to find.
+function normalizeTitle(title: string) {
+  return title.normalize("NFKD").toLocaleLowerCase("en")
+    .replace(/\p{M}/gu, "")
+    .replace(/[^\p{L}\p{N}]/gu, "");
+}
+
 export function selectWatchlist<T extends WatchlistTitle>(
   entries: readonly T[], filters: WatchlistFilters, genres: readonly GenreOption[]
 ): T[] {
-  const query = filters.query.trim().toLocaleLowerCase("en");
+  const query = normalizeTitle(filters.query);
   const genre = genres.find((item) => item.key === filters.genre);
   const collator = new Intl.Collator("en", { sensitivity: "base", numeric: true });
 
   return entries.filter((entry) => {
-    if (query && !entry.title.toLocaleLowerCase("en").includes(query)) return false;
+    if (query && !normalizeTitle(entry.title).includes(query)) return false;
     if (filters.mediaType !== "all" && entry.media_type !== filters.mediaType) return false;
     if (genre && !genre[entry.media_type].some((id) => entry.genreIds.includes(id))) return false;
     return true;

@@ -20,8 +20,8 @@ interface SavedTitle extends WatchlistEntry {
 const pageSize = 20;
 // Keep database batches below Supabase's default row limit.
 const batchSize = 500;
-const inputClass = "w-full rounded-lg border border-border bg-background px-3 py-2 text-foreground focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50";
-const buttonClass = "rounded-lg border border-border px-4 py-2 text-sm hover:border-primary focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-40";
+const inputClass = "h-11 w-full min-w-0 rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 disabled:opacity-50";
+const buttonClass = "rounded-lg border border-border px-4 py-2 text-sm hover:border-primary focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 disabled:opacity-40";
 
 async function loadWatchlistRows(userId: string, signal: AbortSignal) {
   const entries: WatchlistEntry[] = [];
@@ -174,27 +174,27 @@ function SavedWatchlist({ userId }: { userId: string }) {
   return (
     <section className="space-y-5" aria-label="Saved titles">
       <div className="grid gap-4 rounded-xl border border-border bg-surface p-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div>
+        <div className="min-w-0">
           <label htmlFor="watchlist-query" className="mb-2 block text-sm font-medium">Search your watchlist</label>
-          <input id="watchlist-query" type="search" maxLength={200} placeholder="Search by title" value={filters.query}
+          <input id="watchlist-query" type="search" spellCheck={false} autoComplete="off" maxLength={200} placeholder="Search by title" value={filters.query}
             onChange={(event) => changeFilter("query", event.target.value)} className={inputClass} />
         </div>
-        <div>
+        <div className="min-w-0">
           <label htmlFor="watchlist-media" className="mb-2 block text-sm font-medium">Media type</label>
-          <select id="watchlist-media" value={filters.mediaType} onChange={(event) => changeFilter("mediaType", event.target.value as WatchlistFilters["mediaType"])} className={inputClass}>
+          <select id="watchlist-media" value={filters.mediaType} onChange={(event) => changeFilter("mediaType", event.target.value as WatchlistFilters["mediaType"])} className="filter-select">
             <option value="all">Movies and TV shows</option><option value="movie">Movies</option><option value="tv">TV shows</option>
           </select>
         </div>
-        <div>
+        <div className="min-w-0">
           <label htmlFor="watchlist-genre" className="mb-2 block text-sm font-medium">Genre</label>
-          <select id="watchlist-genre" value={filters.genre} onChange={(event) => changeFilter("genre", event.target.value)} className={inputClass}>
+          <select id="watchlist-genre" value={filters.genre} onChange={(event) => changeFilter("genre", event.target.value)} className="filter-select">
             <option value="">All genres</option>
             {genres.map((genre) => <option key={genre.key} value={genre.key}>{genre.label}</option>)}
           </select>
         </div>
-        <div>
+        <div className="min-w-0">
           <label htmlFor="watchlist-sort" className="mb-2 block text-sm font-medium">Sort by</label>
-          <select id="watchlist-sort" value={filters.sort} onChange={(event) => changeFilter("sort", event.target.value as WatchlistFilters["sort"])} className={inputClass}>
+          <select id="watchlist-sort" value={filters.sort} onChange={(event) => changeFilter("sort", event.target.value as WatchlistFilters["sort"])} className="filter-select">
             <option value="queue">Queue order</option><option value="reverse-queue">Reverse queue order</option>
             <option value="title-asc">Title A–Z</option><option value="title-desc">Title Z–A</option>
           </select>
